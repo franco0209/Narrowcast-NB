@@ -11,7 +11,7 @@ NB-IoT is the 3GPP low-power wide-area technology made for sensors that run for 
 > Most cellular IoT demos hide the network behind an operator. This one puts the whole network on your desk, shows what each part is doing, and is honest about what is real and what is simulated.
 
 <p align="center">
-  <img src="docs/img/lab-ue.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
+  <img src="docs/img/lab-ue-isometrico.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
   <sub><b>Inside the UE:</b> an animated isometric bench: sensors you can move, a plant that wilts, a pump that waters it and data flowing to the NB-IoT module.</sub>
 </p>
 
