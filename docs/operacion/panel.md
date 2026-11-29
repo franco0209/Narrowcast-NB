@@ -102,7 +102,7 @@ El frontend es una aplicación **React 18 + TypeScript** compilada con **Vite** 
 | `components/ui.tsx` | `Pill`, `Card`, `Seg`, `KV`, `Legend`, `Toasts` |
 | `data/*.ts` | Datos de los diagramas: mapa de la red, núcleo (componentes, fichas, attach de 14 pasos), eNB (capas, recorridos, arranque) e iconos |
 | `tabs/*.tsx` | Una pestaña por archivo: Resumen, Suscriptores, Núcleo, Enb, Radio, Dispositivo, Lab, Ayuda |
-| `lab/` | El laboratorio: motor de eventos (`engine.ts`), paquetes animados (`flow.tsx`), ilustraciones (`art.tsx`) y las vistas UE, RAN y núcleo (`views/`). Ver [`implementacion.md`](../laboratorio/implementacion.md) |
+| `lab/` | El laboratorio: motor de eventos (`engine.ts`), paquetes animados (`flow.tsx`), ilustraciones (`art.tsx` en el mapa; `iso.tsx`, `room.tsx` y `fx.tsx` en la escena isométrica del UE) y las vistas UE, RAN y núcleo (`views/`). Ver [`implementacion.md`](../laboratorio/implementacion.md) |
 
 **Desarrollo local:** `cd app/web && npm install && npm run dev` (puerto 5173; `/api` se redirige al panel en `localhost:8080`). `npm run build` genera `dist/`; `npm run typecheck` solo comprueba tipos. Si se quiere probar el panel sin reconstruir la imagen: `cd app/web && npm run build && cp -r dist/* ../static/` (`app/static/` está en `.gitignore`).
 

@@ -32,14 +32,16 @@ La lógica es la del firmware `riego-nbiot.ino` (se muestra en el cuadro del UE)
 1. **Preparar** (una vez): da de alta en el HSS la SIM del nodo.
 2. **Registrar nodo**: reinicia OAI (conecta un UE por arranque), espera ~45 s a que arranque y registra el nodo. Se ve cada paso: acceso aleatorio, RRC, Attach, autenticación, seguridad NAS, portador de datos y MQTT.
 3. Pulsa un bloque del mapa — **UE**, **RAN (OAI)** o **Núcleo (Open5GS)** — para ver su interior:
-   - **UE:** el código C del ESP32 (la función en ejecución se resalta), el nodo con sus sensores, la **consola AT** del módulo y controles del entorno: acerca la mano al ultrasónico (a menos de 3 cm salta la alarma), seca el suelo (la bomba arranca), baja el tanque (la bomba se bloquea)…
+   - **UE:** el código C del ESP32 (la función en ejecución se resalta), el nodo en una escena isométrica (la electrónica sobre una mesa; la planta, la bomba y el tanque en el suelo), la **consola AT** del módulo y controles del entorno: acerca la mano al ultrasónico (a menos de 3 cm salta la alarma), seca el suelo (la bomba arranca), baja el tanque (la bomba se bloquea)…
    - **RAN:** la pila de OAI (S1AP, RRC, PDCP, RLC, MAC, PHY, GTP-U) con el recorrido de cada mensaje y su registro en vivo.
    - **Núcleo:** los servicios de Open5GS que intervienen, su registro real y un **celular** (suscriptor MQTT) con el que mandas órdenes al nodo (automático/manual, bomba, umbrales) y ves su información.
 4. Pulsa un mensaje de la **traza** para ver su contenido y **lo que registró el núcleo** en esos segundos.
 
 ## Intrusos y SIM clonada
 
-Se eligen en el cuadro del UE (o en la barra):
+En el cuadro del UE, tarjeta **Módulo SIM7080G y SIM**, elegir una prueba solo muestra sus datos: IMSI, K y OPc de esa SIM frente a lo que guarda el HSS (en rojo la clave que no coincide) y el resultado esperado. La prueba empieza con **Insertar SIM y correr prueba**. Los botones **SIM clonada** e **Intruso** de la barra la ejecutan directamente.
+
+Las claves que se ven son de laboratorio: no uses esta vista con SIM reales ni expongas el panel fuera del equipo.
 
 - **SIM clonada**: IMSI correcto con otra clave K → «MAC failure» y Authentication Reject.
 - **Intruso**: IMSI sin alta en el HSS → el MME rechaza el Attach.

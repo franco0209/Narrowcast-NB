@@ -40,7 +40,7 @@ Network parameters: PLMN `001/01`, TAC `1`, APN `internet`, UE subnet `10.58.0.0
 An irrigation node (ESP32, SIM7080G module, soil, temperature, tank-level and distance sensors, pump) registers through the **real OAI eNB** using a fake radio, then sends **real MQTT through the GTP-U tunnel** of OAI and the core. It needs no USRP and emits nothing, so it is the safest way to understand the network before touching RF.
 
 - **Watch a real attach, step by step**, with each message animated across the layers it crosses and contrasted with what the core logged.
-- **Open the UE.** Firmware as C code with the running function highlighted, the module's AT console, and sensors you can move. The pump reacts.
+- **Open the UE.** Firmware as C code with the running function highlighted, the module's AT console, an isometric scene with sensors you can move (the pump reacts), and the three SIM tests with their IMSI and keys.
 - **Open the RAN.** The OAI protocol stack (S1AP, RRC, PDCP, RLC, MAC, PHY, GTP-U) with its real log and its **NB-IoT radio parameters**: band, DL/UL, EARFCN, host carrier, NPRACH, NPDCCH, paging, gain.
 - **Change the radio and see the consequences.** Another band, or the node farther from the eNB: signal level, coverage level (CE0/1/2), repetitions, latency, energy, a band the module does not support, or no coverage. Parameters are really loaded by OAI (the eNB restarts); the effects are a labelled model.
 - **Open the core**, with its real interfaces and a minimal phone that subscribes to MQTT and commands the node.
@@ -48,8 +48,8 @@ An irrigation node (ESP32, SIM7080G module, soil, temperature, tank-level and di
 - **Break it on purpose:** cloned SIM, intruder and detach, each against the real HSS and MME.
 
 <p align="center">
-  <img src="docs/img/lab-ue.png" alt="Inside the UE: the ESP32, the SIM7080G module, sensors, pump and AT console" width="900"><br>
-  <sub><b>Inside the UE:</b> sensors you can move, a pump that reacts, the module's registration state and its AT console.</sub>
+  <img src="docs/img/lab-ue.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
+  <sub><b>Inside the UE:</b> an animated isometric bench: sensors you can move, a plant that wilts, a pump that waters it and data flowing to the NB-IoT module.</sub>
 </p>
 
 <p align="center">

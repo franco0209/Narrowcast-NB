@@ -47,24 +47,45 @@ def load_keys() -> dict:
 
 
 def ensure_keys() -> dict:
-    keys = load_keys()
-    if NODE["id"] not in keys:
-        keys[NODE["id"]] = {"k": secrets.token_hex(16).upper(), "opc": secrets.token_hex(16).upper()}
+    """Claves de las tres SIM del laboratorio. Se generan una vez y se guardan, para poder verlas antes de correr cada prueba."""
+    keys, new = load_keys(), False
+    rnd = lambda: secrets.token_hex(16).upper()
+    for name, make in ((NODE["id"], lambda: {"k": rnd(), "opc": rnd()}),
+                       (NODE["id"] + ":clonada", lambda: {"k": rnd()}),              # solo K: el OPc es el de la legítima
+                       (NODE["id"] + ":intruso", lambda: {"k": rnd(), "opc": rnd()})):
+        if name not in keys:
+            keys[name], new = make(), True
+    if new:
         DATA.mkdir(parents=True, exist_ok=True)
         KEYS_FILE.write_text(json.dumps(keys))
         os.chmod(KEYS_FILE, 0o666)
     return keys
 
 
+def sim_cards() -> dict:
+    """IMSI, K y OPc que lleva cada SIM de prueba."""
+    keys = ensure_keys()
+    legit, clone, other = (keys[NODE["id"] + s] for s in ("", ":clonada", ":intruso"))
+    return {"legitima": {"imsi": NODE["imsi"], "k": legit["k"], "opc": legit["opc"]},
+            "clonada": {"imsi": NODE["imsi"], "k": clone["k"], "opc": legit["opc"]},     # IMSI copiado, otra clave K
+            "intruso": {"imsi": INTRUSO_IMSI, "k": other["k"], "opc": other["opc"]}}     # IMSI que el HSS no conoce
+
+
 def mongo():
     return MongoClient(MONGO_URI, serverSelectionTimeoutMS=2500).get_default_database()
 
 
-def hss_has(imsi) -> bool:
+def hss_security(imsi):
+    """K y OPc que el HSS tiene guardados para ese IMSI (None si no está dado de alta o MongoDB no responde)."""
     try:
-        return mongo().subscribers.find_one({"imsi": imsi}) is not None
+        doc = mongo().subscribers.find_one({"imsi": imsi})
     except Exception:
-        return False
+        return None
+    return {"k": doc["security"].get("k"), "opc": doc["security"].get("opc")} if doc else None
+
+
+def hss_has(imsi) -> bool:
+    return hss_security(imsi) is not None
 
 
 def provision():
@@ -121,13 +142,8 @@ def release_node():
 
 
 def register(kind):
-    keys = ensure_keys()[NODE["id"]]
-    if kind == "legitima":
-        dev, k, opc = NODE, keys["k"], keys["opc"]
-    elif kind == "clonada":     # el IMSI correcto, pero la clave K de otra SIM
-        dev, k, opc = NODE, secrets.token_hex(16), keys["opc"]
-    else:                       # un dispositivo ajeno: IMSI que el HSS no conoce
-        dev, k, opc = {**NODE, "imsi": INTRUSO_IMSI}, secrets.token_hex(16), secrets.token_hex(16)
+    card = sim_cards()[kind]
+    dev, k, opc = {**NODE, "imsi": card["imsi"]}, card["k"], card["opc"]
     if kind != "intruso" and not hss_has(NODE["imsi"]):
         bus.emit(dev=NODE["id"], stage="oai_error", proto="OAI", src="ue", dst="ue", ok=False,
                  label="La SIM del nodo no está dada de alta en el HSS: pulsa «Preparar» primero", detail={})
@@ -198,6 +214,7 @@ def state():
             "oai": {"running": oai.oai_running(), "age": round(oai.oai_age(), 1), "settle_s": oai.SETTLE_S},
             "userplane": {"ok": up.ok, "error": up.error, **up.stats},
             "in_hss": hss_has(NODE["imsi"]), "radio": radio.snapshot(),
+            "sims": {n: {**c, "hss": hss_security(c["imsi"])} for n, c in sim_cards().items()},
             "node": {**node.view(), "imsi": NODE["imsi"] if S["sim"] != "intruso" else INTRUSO_IMSI, "sim": S["sim"],
                      "state": ue.state if ue else "DEREGISTERED", "reason": ue.reason if ue else "", "ip": ue.ip if ue and ue.state == "REGISTERED" else None}}
 

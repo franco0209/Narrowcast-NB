@@ -85,7 +85,7 @@ Todo lo instala `lab/oai-fakerf/prepare.sh`, que se vuelve a ejecutar solo si ca
 - **`oai.py`**: orquesta el registro por OAI: espera el arranque, inyecta `SC` → `UT` → `UC` → `RC`, vigila caídas y reintenta.
 - **`net.py`**: crea la interfaz `simue0` con la IP que asignó el núcleo y enruta el tráfico del nodo por el relevo UDP.
 - **`node.py`**: el **nodo de riego**: física (suelo que se seca, tanque que baja, bomba), DHT22, HC-SR04, modo automático/manual con umbrales, consola de comandos AT del módulo y cliente MQTT enlazado a la IP del módulo. Es un **espejo del firmware** (`riego-nbiot.ino`), que el laboratorio muestra con resaltado.
-- **`server.py`**: API interna y escenarios (**registrar**, **clon**, **intruso**, **baja**); **`bus.py`**: bus de eventos que alimenta la traza.
+- **`server.py`**: API interna y escenarios (**registrar**, **clon**, **intruso**, **baja**). Las claves de las tres SIM de prueba se generan una vez, se guardan en `data/lab-devices.json` y `/state` las expone (`sims`) junto a lo que el HSS tiene de cada IMSI; **`bus.py`**: bus de eventos que alimenta la traza.
 
 ### 4.3 El panel
 
@@ -102,8 +102,9 @@ Proxy `/api/lab/*` con **lista blanca** (`LAB_OK`) hacia `simlab`, más funcione
 
 - **Migración a React 18 + TypeScript + Vite** manteniendo el aspecto original (migración primero, mejoras después). `store.ts` + `useSyncExternalStore` para el estado, SSE para eventos del servidor. Se construye en una etapa de Docker y se sirve como estáticos.
 - **`lab/engine.ts` (`LabEngine`)**: cola de eventos con velocidad, pausa y «siguiente paso»; `PATHS` define los saltos de cada tipo de mensaje; `pending` es el indicador de «trabajando» que desactiva los botones para no colapsar el sistema.
-- **`lab/flow.tsx`**: paquetes animados con `requestAnimationFrame` sobre rutas SVG; **`lab/art.tsx`**: dibujos SVG detallados de cada dispositivo (placa ESP32, módulo SIM7080, sondas, bomba, torre, servidor, celular).
-- **Tres secciones interiores** (`lab/views/`): **UE** (código C del firmware con la línea activa resaltada, sensores interactivos —p. ej. acercar la mano al sensor de distancia—, consola AT, selector de SIM), **RAN** (capas de OAI y su registro) y **Núcleo** (servicios de Open5GS, registro del núcleo y un «celular» MQTT mínimo que manda órdenes y ve el nodo). Las interfaces se muestran donde corresponde: el UE solo tiene Uu a la derecha; la RAN tiene Uu y S1; el núcleo solo S1 a la izquierda.
+- **`lab/flow.tsx`**: paquetes animados con `requestAnimationFrame` sobre rutas SVG; **`lab/art.tsx`**: dibujos SVG de frente de cada dispositivo (placa ESP32, módulo SIM7080, sondas, bomba, torre, servidor, celular), usados en el mapa general.
+- **Escena del UE en isométrico:** `lab/iso.tsx` (piezas), `lab/room.tsx` (habitación, ventana y mesa) y `lab/fx.tsx` (efectos ligados a eventos: pulsos en los cables, datos por la UART, ondas de radio y riego). Son SVG y `framer-motion`, sin dependencias nuevas; la electrónica va sobre la mesa y la planta, la bomba y el tanque en el suelo.
+- **Tres secciones interiores** (`lab/views/`): **UE** (código C del firmware con la línea activa resaltada, sensores interactivos —p. ej. acercar la mano al sensor de distancia—, consola AT y pruebas de SIM: elegir una muestra su IMSI, K y OPc frente a los del HSS, y se ejecuta con un botón aparte), **RAN** (capas de OAI y su registro) y **Núcleo** (servicios de Open5GS, registro del núcleo y un «celular» MQTT mínimo que manda órdenes y ve el nodo). Las interfaces se muestran donde corresponde: el UE solo tiene Uu a la derecha; la RAN tiene Uu y S1; el núcleo solo S1 a la izquierda.
 - **`tabs/Lab.tsx`**: traza (con el recorrido completo de cada mensaje), detalle y la tarjeta **«Registro del plano de usuario»**.
 
 ### 4.5 Visibilidad del plano de usuario
@@ -145,6 +146,10 @@ Al principio la traza ocultaba la telemetría y, tras el registro, no se veía a
 **Verificado con el nodo registrado (2026-11-23)**
 - **Publicación inmediata:** al bajar la humedad del suelo a 10 % la bomba se enciende y el nodo publica su telemetría en el mismo instante (+~0,2 s de espera del modelo de radio), sin esperar al intervalo.
 - **Contadores del plano de usuario:** los de `ogstun` (`/api/lab/upstats`) suben con el nodo registrado y publicando (por ejemplo, subida 766 → 768 paquetes en 5 s con una publicación y su confirmación), y la tarjeta «Registro del plano de usuario» muestra la variación junto a cada mensaje de datos. Los contadores cuentan todo el tráfico del núcleo, no solo el del nodo.
+
+**Verificado tras la vista isométrica (2026-11-29)**
+- Con las claves guardadas por SIM: la legítima se registra (IP y MQTT), la clonada termina en *Authentication Reject* y el intruso es rechazado (causa «PLMN no permitida»).
+- Escena del UE revisada con capturas fijas en tema claro y oscuro; la fluidez de las animaciones no se midió.
 
 ---
 
@@ -190,7 +195,7 @@ Después: abrir cada bloque (UE, RAN, Núcleo), mover el nivel de humedad en el 
 
 | Archivo | Hilos / mecanismo | Qué hace |
 |---|---|---|
-| `server.py` | FastAPI; `SCENARIOS` ejecutados en hilos | API interna: `/state`, `/events`, `/reset`, `/provision`, `/scenario/*` (registrar, clon, intruso, baja), `/node/env`, `/node/ping`, `/node/firmware`, `/oai/log`. Nodo `riego-01` (IMSI `001010000010001`); intruso con otro IMSI |
+| `server.py` | FastAPI; `SCENARIOS` ejecutados en hilos | API interna: `/state`, `/events`, `/reset`, `/provision`, `/scenario/*` (registrar, clon, intruso, baja), `/node/env`, `/node/ping`, `/node/firmware`, `/oai/log`. Nodo `riego-01` (IMSI `001010000010001`); intruso con otro IMSI. `sim_cards()` entrega IMSI, K y OPc de cada SIM de prueba |
 | `oai.py` | Clase `OaiUE.run()` | Espera `SETTLE_S`, inyecta por UDP 9100 los mensajes de subida con el NAS dentro (`SC`→`UT`→`UC`→`RC`), lee del registro de OAI los NAS que baja el MME, detecta caídas por el id de arranque del log y reintenta (máx. 2) |
 | `nas.py` | `NasUE` | NAS de verdad: `_auth_req` (Milenage), `_smc` (EIA2), `_protect`, `_accept_nas`. Genera el *Attach Request*, *Authentication Response*, *Security Mode Complete*; procesa el *Attach Accept* y el *Detach* |
 | `net.py` | `UserPlane`: hilos de lectura TUN y UDP 9102 | Crea `simue0` con la IP asignada, una regla `ip rule from <ip> lookup 100` y la ruta por defecto en la tabla 100 (se reaplica con `ip route replace`: Linux la borra si la interfaz pierde su última IP). Los hilos toleran `OSError` para no morir |

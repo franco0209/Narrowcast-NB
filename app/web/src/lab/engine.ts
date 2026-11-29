@@ -21,7 +21,8 @@ export interface RadioSnap {
   choices: { band: number[]; n_rb_dl: number[]; nprach_period: number[]; npdcch_rep: number[]; paging: number[] };
   bands: Record<string, { module: boolean; dl: string }>; host_mhz: Record<string, number>; ce_limits: [number, number, number][];
 }
-export interface LabState { job: string | null; oai: { running: boolean; age: number; settle_s: number }; userplane: { ok: boolean; tx: number; rx: number; error: string }; in_hss: boolean; node: NodeSnap; radio: RadioSnap }
+export interface SimCard { imsi: string; k: string; opc: string; hss: { k: string; opc: string } | null }
+export interface LabState { job: string | null; oai: { running: boolean; age: number; settle_s: number }; userplane: { ok: boolean; tx: number; rx: number; error: string }; in_hss: boolean; sims?: Record<string, SimCard>; node: NodeSnap; radio: RadioSnap }
 export interface LabSnap {
   rows: any[]; caption: any | null; speed: number; paused: boolean; sel: number | null; st: LabState | null; link: boolean; playing: boolean;
   pending: { name: string; since: number } | null;   // acción pulsada que aún no consta como operación en curso
