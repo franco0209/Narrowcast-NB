@@ -11,8 +11,8 @@ NB-IoT is the 3GPP low-power wide-area technology made for sensors that run for 
 > Most cellular IoT demos hide the network behind an operator. This one puts the whole network on your desk, shows what each part is doing, and is honest about what is real and what is simulated.
 
 <p align="center">
-  <img src="docs/img/lab-network.png" alt="The lab: irrigation node, OAI eNB and Open5GS core, with a telemetry packet crossing the user plane" width="900"><br>
-  <sub><b>The laboratory running:</b> an irrigation node registered through the real OAI eNB, with a telemetry packet travelling through the GTP-U tunnel to the broker and the phone.</sub>
+  <img src="docs/img/lab-ue.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
+  <sub><b>Inside the UE:</b> an animated isometric bench: sensors you can move, a plant that wilts, a pump that waters it and data flowing to the NB-IoT module.</sub>
 </p>
 
 ## The real network
@@ -48,8 +48,8 @@ An irrigation node (ESP32, SIM7080G module, soil, temperature, tank-level and di
 - **Break it on purpose:** cloned SIM, intruder and detach, each against the real HSS and MME.
 
 <p align="center">
-  <img src="docs/img/lab-ue.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
-  <sub><b>Inside the UE:</b> an animated isometric bench: sensors you can move, a plant that wilts, a pump that waters it and data flowing to the NB-IoT module.</sub>
+  <img src="docs/img/lab-network.png" alt="The lab: irrigation node, OAI eNB and Open5GS core, with a telemetry packet crossing the user plane" width="900"><br>
+  <sub><b>The laboratory running:</b> an irrigation node registered through the real OAI eNB, with a telemetry packet travelling through the GTP-U tunnel to the broker and the phone.</sub>
 </p>
 
 <p align="center">
