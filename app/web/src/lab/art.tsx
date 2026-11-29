@@ -1,5 +1,10 @@
 // Ilustraciones SVG detalladas del nodo y de la red (cada una se dibuja en su propio origen 0,0).
+import { useId } from "react";
 import { motion } from "framer-motion";
+
+/** Curvas compartidas: `EASE` para cambios de estado; `SINE` para el movimiento ambiental en bucle. */
+export const EASE = [0.2, 0, 0, 1] as const;
+const SINE = "easeInOut" as const;
 
 /** Degradados y filtros compartidos: se incluye una vez por cada <svg> que use estas ilustraciones. */
 export const ArtDefs = () => (
@@ -72,7 +77,7 @@ export function SoilProbe({ moisture = 50 }: { moisture?: number }) {
   return (
     <g>
       <rect x="-22" y="70" width="64" height="40" rx="4" fill="url(#g-soil)" />
-      <rect x="-22" y="70" width="64" height="40" rx="4" fill="#0ea5e9" opacity={wet * 0.45} />
+      <motion.rect x="-22" y="70" width="64" height="40" rx="4" fill="#0ea5e9" initial={false} animate={{ opacity: wet * 0.45 }} transition={{ duration: 0.8, ease: EASE }} />
       {[[-12, 88], [4, 96], [22, 84], [-4, 104], [30, 102]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2" fill="#d6b48a" opacity=".55" />)}
       <g filter="url(#f-shadow)">
         <path d="M-10 -10 h32 v66 l-16 22 l-16 -22 z" fill="url(#g-pcb)" stroke="#0b3d27" />
@@ -98,7 +103,7 @@ export function Dht22() {
 }
 
 /** HC-SR04: dos transductores ultrasónicos; emite ondas animadas hacia abajo. */
-export function Hcsr04({ pinging = true }: { pinging?: boolean }) {
+export function Hcsr04({ pinging = true, reach = 52 }: { pinging?: boolean; reach?: number }) {
   return (
     <g>
       <g filter="url(#f-shadow)">
@@ -109,7 +114,7 @@ export function Hcsr04({ pinging = true }: { pinging?: boolean }) {
       </g>
       {pinging && [0, 1, 2].map((i) => (
         <motion.path key={i} d="M10 48 q33 16 66 0" fill="none" stroke="#38bdf8" strokeWidth="1.6" strokeLinecap="round"
-          initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 0.8, 0], y: [0, 26, 52] }} transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.6, ease: "easeOut" }} />
+          initial={{ opacity: 0, y: 0 }} animate={{ opacity: [0, 0.8, 0], y: [0, reach / 2, reach] }} transition={{ duration: 0.6 + reach / 43, repeat: Infinity, delay: i * (0.2 + reach / 130), ease: "easeOut" }} />
       ))}
     </g>
   );
@@ -159,12 +164,13 @@ export function AlarmLed({ on = false }: { on?: boolean }) {
 
 /** Tanque de agua con superficie ondulada animada; `level` en %. */
 export function WaterTank({ level = 70, w = 110, h = 130 }: { level?: number; w?: number; h?: number }) {
+  const clip = useId();
   const y = h - (Math.max(0, Math.min(100, level)) / 100) * (h - 12);
   return (
     <g filter="url(#f-shadow)">
-      <clipPath id="tank-clip"><rect x="2" y="0" width={w - 4} height={h} rx="10" /></clipPath>
+      <clipPath id={clip}><rect x="2" y="0" width={w - 4} height={h} rx="10" /></clipPath>
       <rect x="2" y="0" width={w - 4} height={h} rx="10" fill="#0c4a6e" opacity=".12" />
-      <g clipPath="url(#tank-clip)">
+      <g clipPath={`url(#${clip})`}>
         <motion.g animate={{ y }} initial={false} transition={{ type: "spring", stiffness: 60, damping: 16 }}>
           <rect x="0" y="0" width={w} height={h} fill="url(#g-water)" opacity=".9" />
           <motion.path d={`M0 0 q${w / 8} -7 ${w / 4} 0 t${w / 4} 0 t${w / 4} 0 t${w / 4} 0 v6 h-${w} z`} fill="#7dd3fc" animate={{ x: [0, -w / 2, 0] }} transition={{ duration: 6, repeat: Infinity, ease: "linear" }} />
@@ -178,20 +184,32 @@ export function WaterTank({ level = 70, w = 110, h = 130 }: { level?: number; w?
   );
 }
 
-/** Maceta con planta: la hoja se marchita si el suelo está seco. */
+/** Maceta con planta: se mece suavemente y se marchita (o se recupera) de forma continua según la humedad del suelo. */
 export function PottedPlant({ moisture = 50 }: { moisture?: number }) {
-  const droop = moisture < 30 ? 1 : moisture < 45 ? 0.5 : 0;
-  const leaf = moisture < 30 ? "#a3a33a" : "#22a559";
+  const droop = Math.max(0, Math.min(1, (55 - moisture) / 35));       // 0 = erguida (≥55 %), 1 = marchita (≤20 %)
+  const mix = (a: number, b: number) => Math.round(a + (b - a) * droop);
+  const leaf = `rgb(${mix(34, 163)},${mix(165, 150)},${mix(89, 58)})`;
+  const sag = { type: "spring", stiffness: 45, damping: 11 } as const; // con un leve rebote al recuperarse
+  const sway = (deg: number, dur: number, delay = 0) => ({
+    animate: { rotate: [-deg, deg, -deg] }, transition: { duration: dur, delay, repeat: Infinity, ease: SINE },
+  });
   return (
     <g>
+      <motion.g {...sway(1.6 * (1 - droop) + 0.3, 4.2)} style={{ originX: 0.5, originY: 1 }}>
+        <motion.path initial={false} animate={{ d: `M0 40 C 0 20 0 8 ${2 + droop * 12} ${-14 + droop * 8}` }} transition={sag} stroke="#15803d" strokeWidth="4" fill="none" strokeLinecap="round" />
+        {[-1, 1].map((s, i) => {
+          const y = 18 - i * 14;
+          return (
+            <motion.g key={s} {...sway(2.2 * (1 - droop) + 0.4, 3.2 + i * 0.6, i * 0.5)} style={{ originX: s < 0 ? 1 : 0, originY: 0.5 }}>
+              <motion.path initial={false} animate={{ d: `M1 ${y} q ${s * 26} ${-14 + droop * 26} ${s * 40} ${droop * 30}`, stroke: leaf }} transition={sag} strokeWidth="14" strokeLinecap="round" fill="none" opacity=".92" />
+              <motion.path initial={false} animate={{ d: `M1 ${y} q ${s * 22} ${-12 + droop * 24} ${s * 34} ${droop * 28}` }} transition={sag} stroke="#4ade80" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".5" />
+            </motion.g>
+          );
+        })}
+        <motion.path initial={false} animate={{ d: `M ${2 + droop * 12} ${-14 + droop * 8} q ${-10 + droop * 18} ${-14 + droop * 10} ${2 + droop * 24} ${-26 + droop * 40} q ${12 - droop * 4} ${12 - droop * 22} ${-2 - droop * 24} ${26 - droop * 40} z`, fill: leaf }} transition={sag} />
+      </motion.g>
       <path d="M-30 40 h60 l-8 46 h-44 z" fill="#c2410c" stroke="#7c2d12" /><rect x="-34" y="34" width="68" height="10" rx="3" fill="#ea580c" stroke="#7c2d12" />
       <rect x="-28" y="40" width="56" height="8" fill="url(#g-soil)" />
-      <path d="M0 40 C 0 20 0 8 2 -14" stroke="#15803d" strokeWidth="4" fill="none" strokeLinecap="round" />
-      {[[-1, 1], [1, 1]].map(([s], i) => (
-        <g key={i}><path d={`M1 ${18 - i * 14} q${s * 26} ${-14 + droop * 26} ${s * 40} ${droop * 30}`} stroke={leaf} strokeWidth="14" strokeLinecap="round" fill="none" opacity=".92" />
-          <path d={`M1 ${18 - i * 14} q${s * 22} ${-12 + droop * 24} ${s * 34} ${droop * 28}`} stroke="#4ade80" strokeWidth="2" strokeLinecap="round" fill="none" opacity=".5" /></g>
-      ))}
-      <path d="M2 -14 q-10 -14 2 -26 q12 12 -2 26z" fill={leaf} />
     </g>
   );
 }
