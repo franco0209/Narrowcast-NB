@@ -11,7 +11,7 @@ Convención: lo que se afirma sobre el funcionamiento está comprobado en este r
 | 0 | Reglas de transmisión RF | Herramientas y módulo Radio del panel listos; falta la confirmación escrita del docente (banda, potencia, antena) |
 | 1 | Núcleo Open5GS dockerizado, sin radio | Hecha y validada con radio virtual |
 | 2 | Cadena de radio con LTE normal (USRP + teléfono) | Omitida (sin teléfono; la comprobación del USRP pasa a la Fase 3) |
-| 3 | eNB NB-IoT (OAI `develop-nb-iot`) | En curso: imagen validada y eNB configurado; el S1 Setup con el MME funciona (sin radio); falta probarlo con USRP |
+| 3 | eNB NB-IoT (OAI `develop-nb-iot`) | En curso: imagen recompilada desde cero (2026-12-07) y eNB configurado; el S1 Setup sin radio se verificó con la imagen anterior; falta repetirlo y probar con USRP |
 | 4 | El módulo se registra | Software listo (guía, WebUI, panel); falta hardware (módulo, SIM) y eNB |
 | 5 | Datos reales (MQTT) | Broker, panel y firmware listos (probados con simulador; firmware sin probar en hardware) |
 | 6 | PSM, eDRX y consumo | Pendiente |
@@ -25,7 +25,8 @@ El software está listo hasta donde se puede sin hardware. Lo que queda depende 
 | Falta | De qué depende | Fase |
 |---|---|---|
 | Autorización escrita (banda, potencia, cable o antena) y `data/rf-plan.yaml` completo | Docente | 0 |
-| Modelo de USRP; si es USB, pasar `/dev/bus/usb` al contenedor y confirmar el `tx_gain` | Laboratorio | 3 |
+| Modelo de USRP; añadir a `enb-nbiot` `SYS_NICE` y el acceso al equipo ([`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md), paso 8) y confirmar el `tx_gain` | Laboratorio | 3 |
+| Repetir la prueba S1 con la imagen recompilada, sin USRP conectado | — | 3 |
 | Barrido de espectro, elegir portadora libre y comprobar que el eNB emite NB-IoT (punto de decisión del plan) | USRP + analizador | 3 |
 | SIM programable y lector PC/SC; alta de IMSI/Ki/OPc en la WebUI | Compra o laboratorio | 4 |
 | Módulo NB-IoT (SIM7080G/BG96) con la banda confirmada; que el attach funcione con OAI + Open5GS (riesgo documentado) | Compra | 4 |
@@ -41,8 +42,8 @@ Sin resolver aún en software: el panel no tiene todavía módulo de energía/co
 |---|---|---|
 | Open5GS compila; el EPC arranca; S6a, Gx y PFCP funcionan entre contenedores | **Verificado** (Fase 1) | `docker compose up -d` |
 | Registro completo con UE virtual (srsRAN) y `ping` por el túnel | **Verificado** | `scripts/validate.sh` |
-| OAI NB-IoT compila (`lte-softmodem`) | **Verificado** | `docker build` |
-| S1 Setup entre OAI y el MME de Open5GS (`eNB-S1 accepted`) | **Verificado, sin radio** | panel, pestaña eNB |
+| OAI NB-IoT compila (`lte-softmodem`) con la corrección S1AP incluida | **Verificado** (2026-12-07, desde cero) | `docker build` |
+| S1 Setup entre OAI y el MME de Open5GS (`eNB-S1 accepted`) | **Verificado, sin radio**, con la imagen anterior a la recompilación | panel, pestaña eNB |
 | Panel, MQTT, aprovisionamiento, CRUD de suscriptores | **Verificado** (con simulador) | panel |
 | Registro de un nodo por el eNB de OAI con radio falsa contra Open5GS (NAS real, RRC y S1AP de OAI, *Initial Context Setup*) | **Verificado, sin radio**: 4 registros consecutivos correctos | Laboratorio ([`pruebas-oai.md`](../laboratorio/pruebas-oai.md)) |
 | Datos MQTT y ping por el túnel GTP-U de OAI (subida y bajada) y escenarios de SIM clonada, intruso y baja | **Verificado, sin radio** | Laboratorio |
@@ -56,7 +57,9 @@ Sin resolver aún en software: el panel no tiene todavía módulo de energía/co
 | Firmware ESP32 con SIM7080G | **Sin verificar** | — |
 | Potencia real de salida del USRP | **Sin medir** | — |
 | Optimizaciones CIoT (datos sobre NAS) / PSM / eDRX con esta pareja | **Sin verificar** | — |
-| Ruta de retorno broker ↔ subred de UE con tráfico real | **Sin verificar** | — |
+| Ruta de retorno broker ↔ subred de UE | **Verificada sin radio** (Laboratorio); **sin verificar** con un módulo real | Laboratorio |
+
+Lo que el Laboratorio **no** ejercita y se probará por primera vez con equipos: la capa física, los datos pasando por PDCP, RLC y MAC (el Laboratorio los salta con un relevo UDP) y el `SecurityModeComplete` de RRC.
 
 ## Resumen
 

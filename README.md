@@ -19,14 +19,14 @@ NB-IoT is the 3GPP low-power wide-area technology made for sensors that run for 
 
 - **Real attach procedure.** SIM authentication in the HSS (Milenage), NAS security, session creation and an IP address from a private subnet, using the unmodified Open5GS EPC (MME, HSS, SGW-C/U, PGW-C/U, PCRF, MongoDB).
 - **Open-source NB-IoT base station.** OpenAirInterface (`develop-nb-iot`) driving a USRP, in an Ubuntu 16.04 container because the branch does not build on newer systems, with a one-line fix to its S1AP decoder so it completes the attach against Open5GS. Band, frequency and gain come from the RF plan.
-- **Telemetry up, commands down.** Temperature, humidity and signal quality flow from an ESP32 with a SIM7080G or BG96 module over MQTT to the panel; commands (LED, report interval, pump) flow back.
+- **Telemetry up, commands down.** Temperature, humidity and signal quality flow from an ESP32 with a SIM7080G module over MQTT to the panel; commands (LED, report interval, pump) flow back.
 - **RF safety by design.** Radio is off by default. It only turns on with a validated plan, written authorisation, limited gain and a maximum duration, with a press-and-hold transmit button, automatic cut-off and a log of every session.
 - **Operations panel.** Subscriber management in the HSS, animated network map, live container logs, device data and the RF plan, in a FastAPI + React panel.
 - **Reproducible.** Everything runs in Docker Compose on its own network (`10.44.0.0/24`), with pinned upstream versions.
 
 | Layer | Solution |
 |---|---|
-| Device | ESP32 with an NB-IoT module (SIM7080G or BG96) driven by AT commands; MQTT. |
+| Device | ESP32 with a SIM7080G NB-IoT module driven by AT commands; MQTT. The AT guide also lists BG96 commands, but the firmware does not support it. |
 | Radio (eNB) | USRP with OpenAirInterface (`develop-nb-iot`). |
 | Core (EPC) | Open5GS v2.7.5, with MongoDB for subscribers. |
 | Data | Mosquitto with user and password; topics `nb/<id>/telemetry`, `cmd` and `status`. |
@@ -99,15 +99,15 @@ If the core shows fewer services than expected, check `docker compose ps -a`: th
 
 ## Control panel
 
-A web UI at <http://127.0.0.1:8080> that follows the system light/dark theme.
+A web UI at <http://127.0.0.1:8080> that follows the system light/dark theme, with a side menu showing the state of each part.
 
 - **Laboratory:** the irrigation node on real OAI and Open5GS, as described above.
 - **Summary:** animated map of the network (ESP32 → eNB → MME/SGW/PGW → Mosquitto → panel); click a node for its role, interfaces and logs.
-- **Subscribers:** create, edit, delete and CSV-import SIMs (IMSI, K, OPc, AMF, APN) directly in the HSS database. K and OPc are never displayed.
+- **Subscribers:** create, edit, delete and CSV-import SIMs (with a downloadable template) in the HSS database, and watch each SIM's registration light up as the core logs it. K and OPc are never displayed.
 - **Core:** animated EPC architecture with real interfaces, ports and parameters, and the attach procedure replayable step by step.
 - **eNB (OAI):** the eNB protocol stack (S1AP/GTP-U, RRC, PDCP, RLC, MAC, NB-IoT PHY, UHD) with downlink and uplink paths, start-up sequence, parameters taken from the RF plan and the live log.
-- **Radio:** the RF plan with safe defaults and a transmit button that requires a valid plan, two human confirmations (free carrier, authorised by) and press-and-hold; it cuts off when the maximum duration is reached.
-- **Device:** latest reading, history chart, and commands to the node.
+- **Radio:** the RF plan in three steps, with a button to return to safe values, and a transmit button that requires a valid plan, two human confirmations (free carrier, authorised by) and press-and-hold; it cuts off when the maximum duration is reached.
+- **IoT link:** the ESP32 and its module animated, UE registration and MQTT broker status, every telemetry field with its trend, raw messages, and commands to the node.
 - **Help:** built-in guides for radio, module, data and the lab.
 
 ## Modules

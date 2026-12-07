@@ -47,7 +47,7 @@ Se usa la rama `develop-nb-iot` (último commit 2020), que añade NB-IoT al eNB 
 | `@MME_IP@` | `10.44.0.10` por defecto |
 | `@ENB_IP@` | `10.44.0.40` por defecto |
 
-Dos supuestos **sin verificar con el USRP real**: que `tx_gain` de OAI sea una *atenuación* respecto al máximo del equipo (válido para B210 con 90 como referencia) y que el USRP, si es USB, funcione al pasar `/dev/bus/usb` al contenedor. `rx_gain` queda fijo en 120.
+`tx_gain` es una **ganancia** (más número, más potencia), no una atenuación: ver «Un hallazgo sobre `tx_gain`». Queda **sin verificar con el USRP real** la potencia de salida resultante y que el USRP, si es USB, funcione al pasar `/dev/bus/usb` al contenedor. `rx_gain` queda fijo en 120.
 
 Con `S1_ONLY=1` el script se salta el plan RF: sirve únicamente para probar S1 sin emitir (el eNB se detiene al no encontrar USRP) y no debe usarse para transmitir.
 

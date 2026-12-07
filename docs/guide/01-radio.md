@@ -7,7 +7,7 @@ La RF está **apagada por defecto**. Solo se emite con el plan completo y la aut
 3. Conecta **USRP → atenuador ≥ 60 dB → módulo**, sin antena. La antena solo con permiso escrito.
 4. Haz el barrido de espectro y marca *Portadora libre* solo si la portadora de 200 kHz está libre de señales reales.
 5. Empieza con la ganancia en el mínimo y sube de a poco, midiendo con un analizador de espectro.
-6. Escribe `EMITIR` y pulsa **Activar transmisión**. El eNB se corta solo al cumplirse la duración máxima (máx. 600 s) y la sesión queda registrada.
+6. Mantén pulsado el botón rojo 1,5 segundos. El eNB se corta solo al cumplirse la duración máxima (máx. 600 s) y la sesión queda registrada.
 
 Para detener antes: **Detener ahora** (o `docker stop nb-enb-nbiot`).
 

@@ -65,6 +65,8 @@ La emisión nunca depende solo del navegador: el servidor valida el plan en cada
 
 ### Dispositivo, guías y tiempo real
 
+Además de las rutas de la tabla: `GET /api/mqtt` (¿el panel está conectado al broker?) y `GET /api/subscribers/activity?since=` (pasos de registro de cada SIM leídos del log del MME, HSS, SGW-C y PGW-C; no devuelve claves).
+
 | Método y ruta | Qué hace |
 |---|---|
 | `GET /api/devices` | Dispositivos conocidos: estado, última lectura e historial (120 lecturas) |
@@ -101,7 +103,7 @@ El frontend es una aplicación **React 18 + TypeScript** compilada con **Vite** 
 | `components/Stepper.tsx` | Reproductor paso a paso de un procedimiento sobre un diagrama |
 | `components/ui.tsx` | `Pill`, `Card`, `Seg`, `KV`, `Legend`, `Toasts` |
 | `data/*.ts` | Datos de los diagramas: mapa de la red, núcleo (componentes, fichas, attach de 14 pasos), eNB (capas, recorridos, arranque) e iconos |
-| `tabs/*.tsx` | Una pestaña por archivo: Resumen, Suscriptores, Núcleo, Enb, Radio, Dispositivo, Lab, Ayuda |
+| `tabs/*.tsx` | Una pestaña por archivo: Resumen, Suscriptores, Núcleo, Enb, Radio, Enlace, Lab, Ayuda. Los estilos del menú lateral y de las pestañas de la red real están en `styles/` |
 | `lab/` | El laboratorio: motor de eventos (`engine.ts`), paquetes animados (`flow.tsx`), ilustraciones (`art.tsx` en el mapa; `iso.tsx`, `room.tsx` y `fx.tsx` en la escena isométrica del UE) y las vistas UE, RAN y núcleo (`views/`). Ver [`implementacion.md`](../laboratorio/implementacion.md) |
 
 **Desarrollo local:** `cd app/web && npm install && npm run dev` (puerto 5173; `/api` se redirige al panel en `localhost:8080`). `npm run build` genera `dist/`; `npm run typecheck` solo comprueba tipos. Si se quiere probar el panel sin reconstruir la imagen: `cd app/web && npm run build && cp -r dist/* ../static/` (`app/static/` está en `.gitignore`).
@@ -124,27 +126,19 @@ El componente `<Diagram id nodes edges w h up live selected focus layer ambient 
 | Pestaña | Fuente de datos | Acciones |
 |---|---|---|
 | Resumen | `/api/core`, SSE | clic en nodo: función, interfaces y registro |
-| Suscriptores | `/api/subscribers` | alta, edición, baja, importación CSV (`imsi,k,opc[,msisdn,apn]`), K/OPc aleatorios con `crypto.getRandomValues` |
+| Suscriptores | `/api/subscribers`, `/api/subscribers/activity` | alta, edición, baja, plantilla CSV descargable e importación (`imsi,k,opc[,msisdn,apn]`), origen de cada SIM, recorrido de registro iluminado en vivo, K/OPc aleatorios con `crypto.getRandomValues` |
 | Núcleo | `/api/core`, `/api/logs` | detalle por componente, filtro de capas, attach paso a paso |
 | eNB (OAI) | `/api/enb` | detalle por capa, recorridos de bajada/subida, secuencia de arranque |
-| Radio | `/api/radio*` | plan RF, botón de mantener pulsado (1,5 s), historial |
-| Dispositivo | SSE, `/api/devices` | telemetría, LED, intervalo; tarjeta «Equipos físicos» (PC, USRP, ESP32) y explicación de la simulación |
+| Radio | `/api/radio*`, `/api/enb` | plan RF en tres pasos, valores seguros, avisos (modo antena, contenedor sin crear), botón de mantener pulsado (1,5 s), historial |
+| Enlace IoT | SSE, `/api/devices`, `/api/mqtt`, `/api/subscribers/activity` | ESP32 y módulo animados, estado del UE y de MQTT, todos los campos de la telemetría, LED e intervalo |
 | Laboratorio | `/api/lab/*`, SSE | nodo de riego sobre OAI y Open5GS reales: registrar, SIM clonada, intruso, baja, entorno y radio |
 | Ayuda | `/api/guide*` | guías por fase |
 
-La barra superior fija muestra tres indicadores: contenedores del núcleo activos, dispositivo en línea y RF (apagada o emitiendo).
+El menú lateral muestra bajo cada entrada su estado (servicios del núcleo, SIM dadas de alta, radio, dispositivos en línea) y abajo un indicador fijo de RF.
 
 ### 4.3 Real o simulado
 
-`hwState()` en `store.ts` decide para cada equipo si está apagado (`off`), físico (`real`) o simulado (`sim`) y la pestaña `Dispositivo.tsx` lo pinta en la tarjeta «Equipos físicos» de la pestaña Dispositivo (LED gris, verde o azul):
-
-| Equipo | Físico (verde) | Simulado (azul) |
-|---|---|---|
-| PC · núcleo | todos los contenedores del núcleo activos | — |
-| USRP · radio | `nb-enb-nbiot` en marcha (solo se mantiene si UHD encuentra el USRP; si no, sale con «No USRP Device Found») | `nb-enb` (srsRAN con radio virtual) |
-| ESP32 + módulo | dispositivo en línea sin `sim` en la telemetría | telemetría con `"sim": true` o `nb-ue` en marcha |
-
-`fake_device.py` añade `"sim": true` a cada lectura; el firmware real no lo envía. Con eso la insignia del dispositivo y su tarjeta se ven azules («simulado · en línea»).
+La pestaña **Enlace IoT** clasifica cada dispositivo: `laboratorio` (el nodo `riego-01`), `simulado` (su telemetría lleva `"sim": true`, como la de `fake_device.py`) o `físico` (el resto). El firmware real no envía `sim`. El estado «UE registrado» sale del log del núcleo y excluye las SIM que solo existen en simulación (la de `.env` para srsUE y las del Laboratorio).
 
 ### 4.4 Qué simula `fake_device.py` y qué no
 

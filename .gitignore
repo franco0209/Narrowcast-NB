@@ -1,5 +1,5 @@
 .env
-data/
+/data/
 *.pcap
 firmware/**/secrets.h
 

@@ -43,22 +43,6 @@ export const coreCounts = (s: State = state) => {
   return { total: list.length, run: list.filter((c: any) => c.status === "running").length };
 };
 
-// Equipos físicos: off = no hay, real = hardware conectado, sim = simulación.
-export function hwState(s: State = state) {
-  const m = cmap(s), up = (n: string) => m[n] === "running";
-  const core = s.core.containers.filter((c: any) => ![...HIDE, "nb-ue"].includes(c.name));
-  const run = core.filter((c: any) => c.status === "running").length;
-  const pc = { s: core.length && run === core.length ? "real" : "off", t: core.length ? `Núcleo ${run}/${core.length} contenedores` : "Núcleo apagado" };
-  // nb-enb-nbiot solo se queda en marcha si UHD encontró el USRP (si no, sale con «No USRP Device Found»).
-  const usrp = up("nb-enb-nbiot") ? { s: "real", t: "Conectado · eNB OAI en marcha" }
-    : up("nb-enb") ? { s: "sim", t: "Simulado · srsRAN con radio virtual" } : { s: "off", t: "No conectado" };
-  const on = Object.entries(s.devices).filter(([, d]) => d.online);
-  const simOn = on.filter(([, d]) => d.last?.sim), realOn = on.filter(([, d]) => !d.last?.sim);
-  const esp = realOn.length ? { s: "real", t: `En línea · ${realOn.map(([i]) => i).join(", ")}` }
-    : simOn.length || up("nb-ue") ? { s: "sim", t: `Simulado · ${simOn.map(([i]) => i).join(", ") || "srsUE"}` } : { s: "off", t: "Sin dispositivo" };
-  return { pc, usrp, esp };
-}
-
 // ---------------------------------------------------------------- tiempo real (SSE)
 let started = false;
 export function startRealtime() {

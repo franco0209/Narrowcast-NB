@@ -285,6 +285,12 @@ def start_mqtt():
     mqttc = c
 
 
+@app.get("/api/mqtt")
+def mqtt_status():
+    """¿El panel está conectado al broker?"""
+    return {"connected": bool(mqttc and mqttc.is_connected()), "broker": f"{MQTT_HOST}:1883"}
+
+
 @app.get("/api/devices")
 def devices_get():
     return devices_view()
@@ -370,10 +376,16 @@ def sub_check(b: SubIn, creating: bool):
         raise HTTPException(400, "APN inválido (letras, números, punto, guion)")
 
 
+# De dónde sale cada SIM que el proyecto crea por sí solo (el resto son altas manuales).
+LAB_IMSI = "001010000010001"                                      # nodo de riego del Laboratorio (simlab/server.py)
+TEST_IMSI = os.environ.get("SUBSCRIBER_IMSI", "001010000000001")  # SIM de prueba de .env (subscriber-provisioner)
+
+
 def sub_view(s: dict) -> dict:
     """Nunca devuelve Ki ni OPc."""
     sess = [x for sl in s.get("slice", []) for x in sl.get("session", [])]
-    return {"imsi": s["imsi"], "msisdn": (s.get("msisdn") or [""])[0], "apn": [x["name"] for x in sess],
+    origin = {LAB_IMSI: "lab", TEST_IMSI: "env"}.get(s["imsi"], "manual")
+    return {"imsi": s["imsi"], "origin": origin, "msisdn": (s.get("msisdn") or [""])[0], "apn": [x["name"] for x in sess],
             "amf": s.get("security", {}).get("amf", ""), "created": str(s.get("createdAt", ""))[:19],
             "updated": str(s.get("updatedAt", ""))[:19]}
 
@@ -384,6 +396,48 @@ def subs_list():
         return [sub_view(s) for s in sub_db().subscribers.find({}).sort("imsi", 1)]
     except Exception as e:
         raise HTTPException(503, f"MongoDB: {e}")
+
+
+# Huella que cada paso del registro deja en el log del núcleo: (contenedor, expresión, etapa). El grupo 1 es el IMSI.
+ACTIVITY = (
+    ("nb-mme", re.compile(r"\[(\d{15})\] (?:known|Unknown) UE by IMSI"), "mme"),
+    ("nb-mme", re.compile(r"\[(\d{15})\] Attach request"), "mme"),
+    ("nb-hss", re.compile(r"\[imsi-(\d{15})\] Cannot find IMSI"), "rechazo"),
+    ("nb-sgwc", re.compile(r"UE IMSI\[(\d{15})\] APN"), "sesion"),
+    ("nb-pgwc", re.compile(r"UE IMSI\[(\d{15})\] APN\[[^\]]*\] IPv4\[([\d.]*)\]"), "ip"),
+    ("nb-mme", re.compile(r"\[(\d{15})\] Attach complete"), "listo"),
+    ("nb-mme", re.compile(r"\[(\d{15})\] Detach request"), "baja"),
+)
+
+
+@app.get("/api/subscribers/activity")
+def subs_activity(since: float = 0):
+    """Uso real de cada SIM, leído del log del núcleo. since=0: lo último que quede en los logs."""
+    now, events, cache = time.time(), [], {}
+    try:
+        cl = docker.from_env()
+        for name, rx, stage in ACTIVITY:
+            if name not in cache:
+                try:
+                    kw = {"since": int(since), "tail": 400} if since else {"tail": 3000}
+                    raw = cl.containers.get(name).logs(timestamps=True, **kw).decode("utf-8", "replace")
+                    cache[name] = ANSI.sub("", raw).splitlines()
+                except docker.errors.NotFound:
+                    cache[name] = []
+            for line in cache[name]:
+                m = rx.search(line)
+                if not m:
+                    continue
+                try:  # Docker da nanosegundos; fromisoformat admite como mucho microsegundos
+                    ts = datetime.fromisoformat(line[:19] + "+00:00").timestamp() + float("0." + line[20:26].rstrip("Z"))
+                except ValueError:
+                    continue
+                if ts > since:
+                    events.append({"ts": ts, "imsi": m.group(1), "stage": stage, "ip": m.group(2) if stage == "ip" else None})
+    except Exception as e:
+        raise HTTPException(503, f"docker: {e}")
+    events.sort(key=lambda x: x["ts"])
+    return {"now": now, "events": events[-200:]}
 
 
 @app.post("/api/subscribers")

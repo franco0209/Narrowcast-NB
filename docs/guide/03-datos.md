@@ -20,7 +20,7 @@ Conexiones: módulo RX/TX ↔ GPIO 16/17 del ESP32, DHT22 en el GPIO 4, LED en e
 ```
 docker compose exec app python fake_device.py esp32-sim
 ```
-Simula un ESP32: aparece en la pestaña **Dispositivo** y obedece al LED.
+Simula un ESP32: aparece en la pestaña **Enlace IoT** y obedece al LED.
 
 ## Con PSM / eDRX
 Con PSM el módulo duerme y recibe órdenes solo al despertar; por eso el LED puede tardar. Los comandos se publican con QoS 1.

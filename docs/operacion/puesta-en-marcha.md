@@ -55,7 +55,7 @@ docker logs nb-mme 2>&1 | tail -5              # "MME initialize...done" y "CONN
 docker compose exec app python fake_device.py esp32-sim
 ```
 
-En la pestaña **Dispositivo** aparecen medidores y gráfico en vivo; pulsar la bombilla envía una orden de LED por MQTT y el simulador la confirma. Detener con Ctrl+C.
+En la pestaña **Enlace IoT** aparecen los datos y sus gráficas en vivo; el botón **Encender LED** envía una orden por MQTT y el simulador la confirma. Detener con Ctrl+C.
 
 ### 4. (Opcional) Validar el núcleo con radio virtual
 
@@ -74,7 +74,7 @@ scripts/sim.sh down
 docker build -t narrowcast-nb/oai-nbiot:local docker/oai-nbiot
 ```
 
-Tarda unos 20 minutos y necesita ~6 GB libres en el pico. Comprobar que la imagen existe y arranca:
+Tarda unos 20 minutos y necesita **al menos 9 GB libres** (medido el 2026-12-07: la construcción desde cero consumió unos 8,5 GB). Comprobar que la imagen existe y arranca:
 
 ```bash
 docker run --rm --entrypoint bash narrowcast-nb/oai-nbiot:local -c 'cd /opt/oai/cmake_targets/lte_build_oai/build && ./lte-softmodem -h | head -3'
@@ -90,7 +90,7 @@ No lo enciende. Solo lo deja creado para que el botón de **Radio** del panel pu
 
 ### 7. Comprobar la conexión S1 entre el eNB y el MME (sin radio)
 
-Esta prueba no emite RF: sin USRP el eNB se conecta por S1 y se detiene. `S1_ONLY=1` se salta el plan RF, así que **solo sirve para esta prueba** y después hay que recrear el contenedor normal.
+**Hazla solo sin USRP conectado.** Sin USRP no emite: el eNB se conecta por S1 y se detiene. Con un USRP conectado, `S1_ONLY=1` transmitiría en B3 (1840 MHz) sin pasar por el plan RF. `S1_ONLY=1` se salta el plan RF, así que **solo sirve para esta prueba** y después hay que recrear el contenedor normal.
 
 ```bash
 docker rm -f nb-enb-nbiot
@@ -108,17 +108,20 @@ Hasta aquí llega todo lo verificado sin hardware.
 
 Solo con la **autorización escrita del docente** (banda, potencia, cable o antena) y el USRP conectado:
 
-1. Abrir <http://127.0.0.1:8080> → **Radio**. El plan ya trae valores seguros (B3, cable, 60 dB, ganancia 0, 120 s).
+1. Abrir <http://127.0.0.1:8080> → **Radio**. Si ya había un plan guardado, se muestra ese: revisarlo o pulsar **Volver a valores seguros** (cable, 60 dB, ganancia 0, 120 s, sin confirmaciones).
 2. Elegir la banda autorizada, hacer el barrido de espectro, y solo entonces activar **Portadora libre** y escribir **Autorizado por** (nombre y fecha). Sin estas dos confirmaciones el botón queda bloqueado.
-3. Si el USRP es USB, pasar el dispositivo al contenedor (ver el comentario en `compose.yaml`, servicio `enb-nbiot`) y volver a crearlo con `docker compose --profile radio create enb-nbiot`.
-4. Mantener pulsado el botón rojo 1,5 s. El eNB se enciende y se corta solo al cumplirse la duración; también se puede detener a mano.
+3. Preparar el contenedor del eNB para el hardware (**`compose.yaml` todavía no lo trae**): `cap_add: [SYS_NICE]` en `enb-nbiot` (la capa física pide `SCHED_FIFO`) y acceso al USRP. Si es USB (B2xx), montar `/dev/bus/usb` y permitir `device_cgroup_rules: ['c 189:* rmw']`, porque el equipo cambia de dirección al cargar su firmware. Si es de red (N2x0, X310), la red actual del contenedor no basta y hay que adaptarla. Después, `docker compose --profile radio create enb-nbiot`.
+4. Mantener pulsado el botón rojo 1,5 s. El eNB se enciende y se corta solo al cumplirse la duración; también se puede detener a mano. Para un registro completo conviene subir la duración (hasta 600 s).
+5. Primera vez: comprobar con analizador, por cable y con ganancia 0, qué ancho ocupa la señal. La plantilla usa una portadora anfitriona de 50 PRB, así que puede ocupar más que los 200 kHz de NB-IoT.
+
+Aprendido en el Laboratorio y aplicable al probar con un módulo: esperar unos 40 s tras arrancar el eNB; entre intentos de registro, reiniciar el eNB y, si se repite el mismo IMSI, también `nb-mme`. Los ganchos de `lab/oai-fakerf/` (radio falsa, inyector, relevo) **no** se usan con radio real.
 
 Desde la terminal, el mismo plan se valida con `scripts/rf-check.sh` (el plan vive en `data/rf-plan.yaml`).
 
 ### 9. Módulo, SIM y firmware (requiere hardware)
 
 1. Registrar la SIM (IMSI, Ki, OPc) en la WebUI (<http://127.0.0.1:9999>) con los mismos valores programados en la SIM.
-2. Firmware del ESP32: copiar `firmware/esp32-nbiot/secrets.example.h` a `secrets.h`, completar banda (`NB_BAND`), broker (`10.44.0.5`), usuario y clave MQTT (los de `.env`) y `DEVICE_ID`, y cargarlo con Arduino IDE o PlatformIO. *Sin probar en hardware real.* Además, la ruta de datos del módulo hasta el broker (PGW-U → Mosquitto, con retorno hacia `10.58.0.0/16`) aún no se ha verificado y puede requerir una ruta o NAT adicional.
+2. Firmware del ESP32 (solo **SIM7080G**): copiar `firmware/esp32-nbiot/secrets.example.h` a `secrets.h`, completar banda (`NB_BAND`), broker (`10.44.0.5`), usuario y clave MQTT (los de `.env`) y `DEVICE_ID`, y cargarlo con Arduino IDE o PlatformIO. *Sin probar en hardware real.* La ruta de datos hasta el broker (PGW-U → Mosquitto) se verificó en el Laboratorio, sin radio; con un módulo real sigue sin probarse.
 3. Seguir las guías de la pestaña **Guía** del panel (comandos AT, registro y datos).
 
 ### Detener y limpiar

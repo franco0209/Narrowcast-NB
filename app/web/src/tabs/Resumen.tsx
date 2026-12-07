@@ -45,6 +45,7 @@ export default function Resumen() {
 
   return (
     <>
+      <div className="page-h"><div><h1>Resumen</h1><p>El estado de la red de un vistazo. Pulsa un elemento del mapa para ver qué hace y su registro.</p></div></div>
       <div className="kpis">{kpis.map(([b, s, c]) => <div key={s} className={`kpi ${c}`}><b>{b}</b><span>{s}</span></div>)}</div>
       <Card title="Mapa de la red" right={<Legend items={LEG_ALL} />} className="topo-card">
         <Diagram id="topo" nodes={DNODES} edges={EDGE_OBJS} w={960} h={400} up={up} live={live} selected={sel} onSelect={setSel} ambient />

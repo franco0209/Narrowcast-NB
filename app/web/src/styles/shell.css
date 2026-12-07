@@ -1,0 +1,36 @@
+/* Armazón del panel: menú lateral. El menú es oscuro en ambos temas, como el frontal de un equipo. */
+.shell{display:grid;grid-template-columns:272px minmax(0,1fr);align-items:start;min-height:100vh}
+.shell>main{width:100%}
+.side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:14px;padding:18px 12px 14px;background:#0d1426;color:#e8edf8;border-right:1px solid #222c47;z-index:20}
+.side-brand{display:flex;gap:12px;align-items:center;padding:0 8px}
+.side-brand h1{font-size:19px}.side-brand small{color:#8a96b0;font-size:13px}
+.side nav{flex:1;overflow-y:auto;min-height:0}
+.side-group h2{font-size:12.5px;font-weight:600;color:#6f7c99;margin:12px 12px 6px}
+.side nav button{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:8px 12px;margin-bottom:3px;border:0;border-radius:12px;background:none;color:#b8c2da;font:inherit;text-align:left;cursor:pointer;transition:background .15s,color .15s}
+.side nav button svg{width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.side nav button b{display:block;font-size:16px;font-weight:600;line-height:1.25}
+.side nav button small{display:block;color:#7f8ba8;font-size:12px}
+.side nav button small.ok{color:#4ade80}.side nav button small.bad{color:#f87171}.side nav button small.hot{color:#f87171;font-weight:700}
+.side nav button:hover{background:#172139;color:#fff}
+.side nav button.active{background:#4f46e5;color:#fff}.side nav button.active small{color:#dfe2ff}
+.side button:focus-visible{outline:2px solid #22d3ee;outline-offset:2px}
+.side-foot{display:grid;gap:8px}
+.side-foot .rf{display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;border-radius:12px;border:1px solid #2b3757;background:#121a2d;color:#b8c2da;font:inherit;font-weight:700;cursor:pointer}
+.side-foot .rf i{width:10px;height:10px;border-radius:50%;background:#64708a;flex:none}
+.side-foot .rf.hot{background:#b91c1c;border-color:#fecaca;color:#fff;animation:hot 1.2s ease-in-out infinite}.side-foot .rf.hot i{background:#fff;animation:blink 1s infinite}
+.side-clock{text-align:center;color:#6f7c99;font-size:12.5px;font-variant-numeric:tabular-nums}
+/* En el Laboratorio el menú se estrecha a iconos para no quitarle ancho a la escena. */
+.shell.rail{grid-template-columns:84px minmax(0,1fr)}
+.rail .side{padding:14px 8px}.rail .side-brand{justify-content:center;padding:0}
+.rail .side-brand div,.rail .side-group h2,.rail .side nav button span,.rail .side-clock,.rail .side-foot .rf span{display:none}
+.rail .side nav button{justify-content:center;padding:8px}
+@media(max-width:640px){.shell.rail{display:block}}
+@media(max-width:1100px){
+  .shell{grid-template-columns:84px minmax(0,1fr)}
+  .side{padding:14px 8px}.side-brand{justify-content:center;padding:0}.side-brand div,.side-group h2,.side nav button span,.side-clock,.side-foot .rf span{display:none}
+  .side nav button{justify-content:center;padding:8px}
+}
+@media(max-width:640px){
+  .shell{display:block}.side{position:static;height:auto;flex-direction:row;align-items:center}
+  .side nav{display:flex;overflow-x:auto}.side-group{display:flex}.side-brand,.side-foot .side-clock{display:none}.side nav button{width:56px;margin:0}
+}
