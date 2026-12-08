@@ -6,7 +6,7 @@ Los comandos son de Linux (probado en Ubuntu) y se ejecutan desde la raíz del r
 
 ## Requisitos
 
-Docker con Compose v2 (y unos 10 GB libres en disco para las imágenes; la de OAI sola ocupa varios GB). Para las fases con radio real, además un USRP y el módulo con su SIM.
+Linux x86_64 con AVX2, Docker con Compose v2 y **20 GB libres** recomendados (solo la construcción de OAI consume unos 8,5 GB). Para las fases con radio real, además un USRP y el módulo con su SIM.
 
 ## Puesta en marcha paso a paso
 
@@ -16,7 +16,8 @@ Para quien acaba de clonar el repositorio y quiere llegar al estado actual del p
 
 ```bash
 docker --version && docker compose version    # Docker con Compose v2
-df -h /                                       # unos 10 GB libres (la imagen de OAI sola pesa ~5,3 GB)
+df -h /                                       # 20 GB libres recomendados
+grep -c avx2 /proc/cpuinfo                    # debe ser mayor que 0
 ```
 
 Si Docker no está instalado: <https://docs.docker.com/engine/install/>. Hay que poder usar `docker` sin `sudo` (`sudo usermod -aG docker $USER` y volver a iniciar sesión).
@@ -27,6 +28,8 @@ Si Docker no está instalado: <https://docs.docker.com/engine/install/>. Hay que
 git clone https://github.com/franco0209/Narrowcast-NB.git
 cd Narrowcast-NB
 cp .env.example .env
+mkdir -p data          # si no, Docker la crea como root
+sudo modprobe sctp     # el núcleo y el eNB hablan por SCTP
 ```
 
 Editar `.env` y cambiar al menos `MQTT_PASS` (clave del broker MQTT). El resto de valores sirve tal cual; los `SUBSCRIBER_*` son valores de ejemplo públicos, solo para pruebas.
@@ -34,10 +37,11 @@ Editar `.env` y cambiar al menos `MQTT_PASS` (clave del broker MQTT). El resto d
 ### 3. Levantar el núcleo, el broker y el panel
 
 ```bash
+docker compose build mme webui app    # primera vez: compila Open5GS (tarda), la WebUI y el panel
 docker compose up -d
 ```
 
-La primera vez construye las imágenes de Open5GS (compila desde fuente: tarda bastante), la WebUI y el panel. Después arranca MongoDB, el EPC completo (MME, HSS, SGW-C/U, PGW-C/U, PCRF), Mosquitto y el panel. No emite nada por radio.
+Se nombran esos tres servicios porque `mme` construye la imagen de todo el núcleo y `app` la del panel y el simulador. `up` arranca MongoDB, el EPC completo (MME, HSS, SGW-C/U, PGW-C/U, PCRF), Mosquitto y el panel. No emite nada por radio.
 
 Comprobar:
 
@@ -79,6 +83,19 @@ Tarda unos 20 minutos y necesita **al menos 9 GB libres** (medido el 2026-12-07:
 ```bash
 docker run --rm --entrypoint bash narrowcast-nb/oai-nbiot:local -c 'cd /opt/oai/cmake_targets/lte_build_oai/build && ./lte-softmodem -h | head -3'
 ```
+
+### 5b. Laboratorio (sin USRP)
+
+Necesita la imagen del paso 5. Una sola vez:
+
+```bash
+docker compose --profile oailab create oai-lab
+docker start nb-oai-lab
+until grep -q "eNB arrancando" data/oai-lab/oai.log 2>/dev/null; do sleep 5; done; echo listo
+docker stop nb-oai-lab
+```
+
+El primer arranque compila los ganchos de prueba (1 o 2 minutos). Si no aparece `listo` en 5 minutos, Ctrl+C y leer `data/oai-lab/prepare.log`. Después, en el panel → **Laboratorio**: **Preparar** y **Registrar nodo** (unos 45 s). «OAI apagado» es normal antes de pulsarlo: el panel lo enciende.
 
 ### 6. Crear el contenedor del eNB
 

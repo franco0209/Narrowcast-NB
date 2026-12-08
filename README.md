@@ -10,10 +10,108 @@ NB-IoT is the 3GPP low-power wide-area technology made for sensors that run for 
 
 > Most cellular IoT demos hide the network behind an operator. This one puts the whole network on your desk, shows what each part is doing, and is honest about what is real and what is simulated.
 
+**Just want to run it? Go to [Install](#install-step-by-step).**
+
 <p align="center">
   <img src="docs/img/lab-ue-isometrico.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
   <sub><b>Inside the UE:</b> an animated isometric bench: sensors you can move, a plant that wilts, a pump that waters it and data flowing to the NB-IoT module.</sub>
 </p>
+
+## Install (step by step)
+
+Follow every step in order, from a terminal. **The OpenAirInterface image is not downloaded or built by `docker compose up`: step 4 is mandatory** for the laboratory. Guía en español: [`docs/operacion/puesta-en-marcha.md`](docs/operacion/puesta-en-marcha.md).
+
+### Requirements
+
+| Need | Detail |
+|---|---|
+| System | Linux on x86_64 (tested on Ubuntu). Windows, macOS and ARM boards have not been tested. |
+| CPU | Intel or AMD with AVX2: `grep -c avx2 /proc/cpuinfo` must print more than 0. |
+| Disk | **20 GB free** recommended. The OAI build alone takes about 8.5 GB. |
+| Software | Git, Docker Engine and Docker Compose v2 ([install guide](https://docs.docker.com/engine/install/)). |
+| Network | Internet access to Docker Hub, GitHub, gitlab.eurecom.fr and the Ubuntu repositories. |
+| Time | Plan on about an hour the first time, mostly compiling. |
+
+Docker must work without `sudo`. If `docker ps` says *permission denied*: `sudo usermod -aG docker $USER`, then log out and back in.
+
+### 1. Download and configure
+
+```bash
+git clone https://github.com/franco0209/Narrowcast-NB.git
+cd Narrowcast-NB
+cp .env.example .env      # open .env and change MQTT_PASS
+mkdir -p data             # create it yourself, so that Docker does not create it as root
+sudo modprobe sctp        # the core and the eNB talk over SCTP
+```
+
+### 2. Build the core, the web console and the panel
+
+```bash
+docker compose build mme webui app
+```
+
+Name these three services: `mme` builds the image shared by the whole core, and `app` the one shared by the panel and the lab simulator.
+
+### 3. Start them
+
+```bash
+docker compose up -d
+docker compose ps         # every service "running"; subscriber-provisioner exits on its own, that is normal
+```
+
+The panel is at <http://127.0.0.1:8080> and the Open5GS WebUI at <http://127.0.0.1:9999>. Nothing transmits.
+
+### 4. Build the eNB (OpenAirInterface)
+
+```bash
+docker build -t narrowcast-nb/oai-nbiot:local docker/oai-nbiot
+```
+
+About 20 minutes or more, depending on the PC. It must finish without errors.
+
+### 5. Create and prepare the laboratory eNB (once)
+
+```bash
+docker compose --profile oailab create oai-lab
+docker start nb-oai-lab
+until grep -q "eNB arrancando" data/oai-lab/oai.log 2>/dev/null; do sleep 5; done; echo ready
+docker stop nb-oai-lab
+```
+
+The first start compiles the test hooks (1 to 2 minutes). If `ready` does not appear after 5 minutes, press Ctrl+C and read `data/oai-lab/prepare.log`.
+
+### 6. Try the laboratory
+
+Open <http://127.0.0.1:8080>, go to **Laboratorio**, press **Preparar** and then **Registrar nodo**. It takes about 45 seconds and ends with the node registered and an IP `10.58.x.x`. **"OAI apagado" is normal before pressing the button**: the panel starts OAI itself.
+
+### If something fails
+
+| What you see | What to do |
+|---|---|
+| `permission denied` on the Docker socket | See the note under Requirements. |
+| `.env not found` or `define MQTT_USER en .env` | Run `cp .env.example .env` inside the project folder. |
+| `pull access denied` for `narrowcast-nb/app` | Run step 2 before step 3. |
+| `pull access denied` for `narrowcast-nb/oai-nbiot` | Step 4 is missing or failed. Check with `docker images`. |
+| `no space left on device` | Free disk space and repeat the step that failed. |
+| `port is already allocated` | Change `APP_PORT`, `WEBUI_PORT`, `MQTT_PORT` or `LAB_PORT` in `.env`. |
+| HSS, PCRF or WebUI restarting in a loop | MongoDB is down: `docker compose up -d`, then `docker logs nb-mongo`. |
+| The lab rejects the node on the very first try (step 5 skipped) | Wait 2 minutes and press **Registrar nodo** again. |
+| Anything else in the lab | `docker ps -a`, `data/oai-lab/prepare.log` and `tail -30 data/oai-lab/oai.log`. |
+
+### Everyday commands
+
+```bash
+docker compose up -d                                 # start again (no rebuild needed)
+git pull && docker compose build app && docker compose up -d   # update the panel
+docker compose ps                                    # state of the services
+docker logs -f nb-mme                                # any nb-* container
+docker compose exec app python fake_device.py esp32-sim   # synthetic telemetry
+docker compose --profile sim up -d && scripts/validate.sh # virtual radio (builds srsRAN the first time)
+docker compose down                                  # stop, keeping data
+docker compose down -v                               # stop and DELETE the subscribers
+```
+
+For real radio you also need a USRP, a module with a SIM and written authorisation: follow the Spanish guide and [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md).
 
 ## The real network
 
@@ -69,33 +167,6 @@ An irrigation node (ESP32, SIM7080G module, soil, temperature, tank-level and di
 | **Device** | ESP32 and module, real | ESP32 logic reproduced in Python (C code shown, not run); sensors are sliders |
 
 The lab exercises the software of the network, not the physical layer.
-
-## Quick start
-
-Requires Docker with Compose v2 and about 10 GB of free disk.
-
-```bash
-git clone https://github.com/franco0209/Narrowcast-NB.git
-cd Narrowcast-NB
-cp .env.example .env                              # change at least MQTT_PASS
-docker compose up -d                              # core + broker + panel (no radio emission)
-docker compose --profile oailab create oai-lab    # once: the fake-radio eNB container (laboratory)
-```
-
-Open the panel at <http://127.0.0.1:8080> and the Open5GS WebUI at <http://127.0.0.1:9999>. To try the laboratory, open its tab and press **Registrar nodo** (about 45 s). For real radio, follow the RF plan and [`docs/operacion/puesta-en-marcha.md`](docs/operacion/puesta-en-marcha.md).
-
-Other useful commands:
-
-```bash
-docker compose ps                                    # every service "running"
-docker logs -f nb-mme                                # any nb-* container
-docker compose exec app python fake_device.py esp32-sim   # synthetic telemetry
-docker compose --profile sim up -d && scripts/validate.sh # virtual radio: attach + ping through the tunnel
-docker compose down                                  # stop, keeping data
-docker compose down -v                               # stop and delete subscribers
-```
-
-If the core shows fewer services than expected, check `docker compose ps -a`: the HSS, PCRF and WebUI restart in a loop while `nb-mongo` is down.
 
 ## Control panel
 
