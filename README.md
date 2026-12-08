@@ -10,7 +10,7 @@ NB-IoT is the 3GPP low-power wide-area technology made for sensors that run for 
 
 > Most cellular IoT demos hide the network behind an operator. This one puts the whole network on your desk, shows what each part is doing, and is honest about what is real and what is simulated.
 
-**Just want to run it? Go to [Install](#install-step-by-step).**
+**Just want to run it? Go to [Install](#install-step-by-step). Something not working? [Troubleshooting](#troubleshooting).**
 
 <p align="center">
   <img src="docs/img/lab-ue-isometrico.png" alt="Inside the UE: isometric scene with the ESP32, the SIM7080G module and sensors on a table, and the plant, pump and water tank on the floor" width="900"><br>
@@ -84,19 +84,7 @@ The first start compiles the test hooks (1 to 2 minutes). If `ready` does not ap
 
 Open <http://127.0.0.1:8080>, go to **Laboratorio**, press **Preparar** and then **Registrar nodo**. It takes about 45 seconds and ends with the node registered and an IP `10.58.x.x`. **"OAI apagado" is normal before pressing the button**: the panel starts OAI itself.
 
-### If something fails
-
-| What you see | What to do |
-|---|---|
-| `permission denied` on the Docker socket | See the note under Requirements. |
-| `.env not found` or `define MQTT_USER en .env` | Run `cp .env.example .env` inside the project folder. |
-| `pull access denied` for `narrowcast-nb/app` | Run step 2 before step 3. |
-| `pull access denied` for `narrowcast-nb/oai-nbiot` | Step 4 is missing or failed. Check with `docker images`. |
-| `no space left on device` | Free disk space and repeat the step that failed. |
-| `port is already allocated` | Change `APP_PORT`, `WEBUI_PORT`, `MQTT_PORT` or `LAB_PORT` in `.env`. |
-| HSS, PCRF or WebUI restarting in a loop | MongoDB is down: `docker compose up -d`, then `docker logs nb-mongo`. |
-| The lab rejects the node on the very first try (step 5 skipped) | Wait 2 minutes and press **Registrar nodo** again. |
-| Anything else in the lab | `docker ps -a`, `data/oai-lab/prepare.log` and `tail -30 data/oai-lab/oai.log`. |
+If any step fails, go to [Troubleshooting](#troubleshooting).
 
 ### Everyday commands
 
@@ -112,6 +100,95 @@ docker compose down -v                               # stop and DELETE the subsc
 ```
 
 For real radio you also need a USRP, a module with a SIM and written authorisation: follow the Spanish guide and [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md).
+
+## Troubleshooting
+
+The panel and the laboratory are in Spanish, so on-screen messages are quoted exactly as they appear. Rows marked *(not reproduced)* are deduced from the code or configuration and have not been seen on a test machine.
+
+### First checks
+
+```bash
+docker compose ps -a                       # which services are up
+docker ps -a --filter name=nb-oai-lab      # the lab eNB is listed separately
+docker images | grep narrowcast            # which images were built
+df -h .                                    # free disk space
+```
+
+OAI does **not** write to `docker logs`. Its output is in `data/oai-lab/prepare.log` (first-time preparation) and `data/oai-lab/oai.log` (the running eNB).
+
+### Installation and build
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `permission denied` on the Docker socket | Your user is not in the `docker` group | `sudo usermod -aG docker $USER`, then log out and back in |
+| `.env not found` or `define MQTT_USER en .env` | `.env` was not created | `cp .env.example .env` inside the project folder |
+| `pull access denied` for `narrowcast-nb/app` | The image was not built yet | Run step 2, then step 3 |
+| `pull access denied` for `narrowcast-nb/oai-nbiot` | Step 4 is missing or failed | Run step 4 and check `docker images` |
+| `no space left on device` | Disk full | Free space and repeat the step that failed |
+| `internal compiler error: Killed` during a build *(not reproduced)* | The system ran out of memory | Close other programs or add swap, then repeat |
+| Permission errors in `data/` | Docker created the folder as `root` | `sudo chown -R $USER data` |
+
+### Services and panel
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `port is already allocated` | Another program uses the port | Set `APP_PORT`, `WEBUI_PORT`, `MQTT_PORT` or `LAB_PORT` in `.env` |
+| `Pool overlaps with other one` *(not reproduced)* | Another Docker network uses `10.44.0.0/24` | Find it with `docker network ls` and remove it if you no longer need it |
+| HSS, PCRF or WebUI restarting in a loop | MongoDB is not running | `docker compose up -d`, then `docker logs nb-mongo` |
+| The MME or the eNB cannot connect, also after a reboot *(not reproduced)* | The SCTP kernel module is not loaded | `sudo modprobe sctp`; to keep it after rebooting: `echo sctp \| sudo tee /etc/modules-load.d/sctp.conf`. Check `docker logs nb-mme` |
+| «El simulador (nb-simlab) no responde» (the lab simulator is not answering) | `nb-simlab` is stopped | `docker compose up -d simlab`, then `docker logs nb-simlab` |
+
+### Laboratory
+
+**The badge says «OAI apagado» (OAI is off).** It means only that `data/oai-lab/oai.log` has not been written in the last 15 seconds:
+
+| Situation | How to tell | Fix |
+|---|---|---|
+| Idle | You have not pressed **Registrar nodo** yet | Nothing: this is normal, the button starts OAI |
+| First start, or the container was recreated | Container is `Up`; `oai.log` has no `eNB arrancando` line yet | Wait for the preparation (1 to 2 minutes or more), then press **Registrar nodo** again |
+| The container does not exist | «El contenedor nb-oai-lab no existe» | Run step 5 |
+| The container stopped by itself | `docker ps -a` shows `Exited (N)` | See the exit codes below |
+
+| Other message | Meaning | Fix |
+|---|---|---|
+| «La SIM del nodo no está dada de alta en el HSS» | The node's SIM is not provisioned | Press **Preparar**, then **Registrar nodo** |
+| Node rejected with reason `OAI usado` | OAI accepts one node per start | Press **Registrar nodo** again; the panel restarts OAI |
+| «Ya hay una operación en curso» | A previous action is still running | Wait for it to finish |
+| Errors in `data/oai-lab/prepare.log` | The preparation failed, but may still be marked as done | `docker rm -f nb-oai-lab`, then repeat step 5 |
+
+**Exit codes of `nb-oai-lab`**
+
+| Code | Meaning | What to do |
+|---|---|---|
+| 0 or 143 | Stopped normally | Nothing |
+| 132 | Illegal instruction *(not reproduced)* | Check AVX2 (see Requirements) and build the image on the same PC that runs it |
+| 137 | Killed; also seen after a forced stop | `docker inspect -f '{{.State.OOMKilled}}' nb-oai-lab` prints `true` if memory ran out |
+| 139 | OAI crashed (segmentation fault) | Press **Registrar nodo** again; if it repeats, report it |
+
+Windows and WSL have not been tested; WSL kernels may lack SCTP *(not reproduced)*.
+
+### Reporting a problem
+
+Run this in the project folder. It starts the lab eNB (fake radio, nothing is transmitted), waits three minutes and collects everything into `diagnostico.txt`:
+
+```bash
+docker compose --profile oailab create oai-lab
+docker start nb-oai-lab
+sleep 180
+{
+  uname -a; grep -c avx2 /proc/cpuinfo; df -h .
+  docker images | grep -E 'narrowcast|REPOSITORY'
+  docker ps -a --format '{{.Names}}  {{.Status}}'
+  docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}}' nb-oai-lab
+  ls -l data/oai-lab/
+  tail -n 30 data/oai-lab/prepare.log
+  tail -n 60 data/oai-lab/oai.log
+  docker logs --tail 30 nb-mme
+} > diagnostico.txt 2>&1
+docker stop nb-oai-lab
+```
+
+Send that file together with the command you ran and the exact message you saw. Never send your `.env`, and look through the file before posting it publicly: core logs include SIM identifiers (IMSI).
 
 ## The real network
 

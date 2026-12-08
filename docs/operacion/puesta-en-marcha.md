@@ -97,6 +97,8 @@ docker stop nb-oai-lab
 
 El primer arranque compila los ganchos de prueba (1 o 2 minutos). Si no aparece `listo` en 5 minutos, Ctrl+C y leer `data/oai-lab/prepare.log`. Después, en el panel → **Laboratorio**: **Preparar** y **Registrar nodo** (unos 45 s). «OAI apagado» es normal antes de pulsarlo: el panel lo enciende.
 
+Si algo falla, ver [Troubleshooting en el README](../../README.md#troubleshooting).
+
 ### 6. Crear el contenedor del eNB
 
 ```bash
