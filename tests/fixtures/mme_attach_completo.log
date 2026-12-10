@@ -1,0 +1,4 @@
+12/10 01:03:38.100: [mme] INFO: InitialUEMessage (../src/mme/s1ap-handler.c:431)
+12/10 01:03:38.101: [emm] INFO: [] Attach request (../src/mme/emm-sm.c:474)
+12/10 01:03:38.102: [emm] INFO:     IMSI[001010000010001] (../src/mme/emm-handler.c:235)
+12/10 01:03:40.512: [emm] INFO: [001010000010001] Attach complete (../src/mme/emm-sm.c:1548)
