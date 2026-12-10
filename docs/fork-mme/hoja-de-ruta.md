@@ -16,7 +16,7 @@ El fork cambió el comportamiento de fondo: antes Open5GS trataba a todo disposi
 |---|---|---|
 | R1 marca de eNB | Completo | La marca viene de una lista en la configuración, no del eNB |
 | R2 RAT type | Completo en S6a y S11 | El SMF sigue informando EUTRAN hacia el PCRF (Gx) y el cobro (Gy) |
-| R3 timers NB-S1 | Código completo; medido en T3460 y T3450 | T3422, T3470 y T3489 sin medir |
+| R3 timers NB-S1 | Medido en T3460, T3450, T3470 y T3489 (A3) | T3422 sin medir: requiere MongoDB como replica set |
 | R4 funciones anunciadas | Opción apagada por defecto | Si un módulo real la necesita: sin verificar |
 | R5 PSM | Completo | — |
 | R6 sin paging en PSM | Completo | Reacción del SGW a la causa 90 sin verificar |
@@ -46,7 +46,7 @@ Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2),
 - **Prueba:** hace falta que el PCRF pida un bearer dedicado (regla de PCC en la suscripción o petición Rx). El banco no lo hace aún: es la parte cara.
 - **Factibilidad:** cambio de código fácil (horas); la prueba, media (uno o dos días).
 
-### A3. R3: medir los tres timers que faltan
+### A3. R3: medir los tres timers que faltan — HECHO (T3470 y T3489; T3422 no se puede provocar)
 | Timer | Cómo provocarlo [Leído] | Esperado en NB-IoT |
 |---|---|---|
 | T3470 (Identity Request) | Attach con un GUTI que el MME no conoce: el MME pide la identidad (`emm-sm.c:485`) y el UE no contesta | 3 + 240 = 243 s |
