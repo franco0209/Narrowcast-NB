@@ -29,6 +29,17 @@ Una captura **solo de recepción** a 7,68 MS/s durante 10 s no perdió ninguna m
 2. **Posición del canal NB-IoT fija en el código**: `eutra_CRS_SequenceInfo_r13 = 8; /// TODO` (`asn1_msg_NB_IoT.c:147`) y se usa tal cual como índice de PRB (`config_NB_IoT.c:120`). Con 10 MHz a 930 MHz eso deja el canal en unos 927,03 MHz, fuera de la rejilla de 100 kHz que busca un módulo. [Inferencia por cálculo; no medido]
 3. **Sin paging**: el manejador S1AP de `Paging` está vacío (ver [`../laboratorio/pruebas-oai.md`](../laboratorio/pruebas-oai.md), hallazgo 4).
 
+## Atajo
+Todos los pasos de abajo están automatizados en [`scripts/campo/`](../../scripts/campo/README.md):
+
+```bash
+sudo scripts/campo/ajustes-host.sh
+MPREMOTE=~/.venv-esp/bin/mpremote scripts/campo/prueba-completa.sh --nbiot --ensayo   # comprueba todo, no emite
+MPREMOTE=~/.venv-esp/bin/mpremote scripts/campo/prueba-completa.sh --nbiot "descripción"
+```
+
+Lo que sigue explica qué hace cada paso y lo que hay que preparar a mano una vez (USRP, SIM, plan RF).
+
 ## 1. Preparar la laptop (una vez)
 Instalación normal del [README](../../README.md#install-step-by-step), y además:
 
@@ -97,6 +108,6 @@ Grabar MicroPython y `at.py` y dejar el módem en NB-IoT, banda 8 y radio apagad
 MPREMOTE=~/.venv-esp/bin/mpremote scripts/campo/sesion.sh "descripción de la prueba"
 ```
 
-El script repite el barrido y aborta si no está libre; emite con `rf-run.sh` (corte a `duracion_max_s` y registro); enciende la radio del módem solo mientras el eNB está arriba; detiene el eNB si OAI aborta; y al salir deja el eNB parado y el módem con la radio apagada. Todo queda en `data/campo/sesion-*/`: `hitos.txt`, `enb.log`, `mme.log`, `modem.log` y `s1ap.pcap`.
+El script repite el barrido y aborta si no está libre; emite con `rf-run.sh` (corte a `duracion_max_s` y registro); enciende la radio del módem solo mientras el eNB está arriba; detiene el eNB si OAI aborta; y al salir deja el eNB parado y el módem con la radio apagada. Todo queda en `data/campo/sesion-*/`: `hitos.txt`, `enb.log`, `mme.log`, `modem.log` y `captura.pcap` (S1AP, S6a y S11).
 
 **Nunca** uses `S1_ONLY=1` en el eNB real: con un USRP accesible emitiría en banda 3 (el script ahora lo rechaza).

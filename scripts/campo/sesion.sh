@@ -26,7 +26,7 @@ cleanup() {
 trap cleanup EXIT
 docker rm -f nb-cap >/dev/null 2>&1
 docker run -d --rm --name nb-cap --net container:nb-mme --cap-add NET_RAW -v "$L":/out --entrypoint tcpdump \
-  "${OPEN5GS_IMAGE:-narrowcast-nb/open5gs:local}" -i any -U -s0 -w /out/s1ap.pcap sctp >/dev/null
+  "${OPEN5GS_IMAGE:-narrowcast-nb/open5gs:local}" -i any -U -s0 -w /out/captura.pcap 'sctp or port 2123' >/dev/null    # S1AP, S6a (Diameter sobre SCTP) y S11 (GTP-C)
 N0=$(( $(docker logs nb-mme 2>&1 | wc -l) + 1 ))
 DUR=$(sed -n 's/^duracion_max_s:[[:space:]]*\([0-9]*\).*/\1/p' data/rf-plan.yaml | head -1); DUR=${DUR:-120}
 T0=$(date +%s); log "inicio de emisión (máximo $DUR s)"
