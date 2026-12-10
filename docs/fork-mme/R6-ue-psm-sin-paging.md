@@ -3,7 +3,7 @@
 **Estado: IMPLEMENTADO y probado (Attach, UE inactivo, dato de bajada).**
 Commit del fork: `c74e273` (`mme: [R6] do not page a UE in PSM after T3324 expired`), 4 archivos, +35 −1.
 
-> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5. El fork es **local**: todavía no está publicado.
+> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5. El fork está publicado en <https://github.com/franco0209/open5gs-nbiot> (rama `main`).
 > Etiquetas: **[Leído]** · **[Medido]** · **[Inferencia]** · **[Sin verificar]**. Especificación: TS 24.301 §5.3.11, TS 23.401 §4.3.22, TS 29.274.
 
 ## Qué exige

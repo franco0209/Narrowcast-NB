@@ -2,7 +2,7 @@
 
 Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo de acceso NB-IoT (`grep` sin resultados en todo `src/` [Leído]). Para el paper 1 se extiende el MME en un fork, **un commit por requisito**, cada uno con su caso de conformidad. Este directorio documenta cada requisito: qué exige la especificación, cómo estaba el código, qué se cambió y cómo se probó.
 
-> El fork es local (`open5gs-nbiot`, rama `nbiot/v2.7.5`) y todavía no está publicado. Los parches no se incluyen aquí: son obra derivada de Open5GS (AGPL-3.0) y llevarán su propia licencia cuando se publiquen.
+> El fork está publicado en <https://github.com/franco0209/open5gs-nbiot> (rama `main`, desarrollada como `nbiot/v2.7.5`). Los parches no se incluyen aquí: son obra derivada de Open5GS (AGPL-3.0) y llevarán su propia licencia cuando se publiquen.
 
 ## Estado
 

@@ -2,7 +2,7 @@
 
 **Estado: IMPLEMENTADO; medido en T3460 y T3450. T3422, T3470 y T3489 están implementados pero sin medir.** Commit del fork: `ec4b6bc` (`mme: [R3] add 240 s (EMM) / 180 s (ESM) to NAS timers for NB-S1 UEs`), 4 archivos.
 
-> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
+> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork está publicado en <https://github.com/franco0209/open5gs-nbiot> (rama `main`).
 > Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
 > Especificación citada: ETSI TS 124 301 v13.12.0 (Release 13). Los números de línea del código son de v2.7.5.
 
