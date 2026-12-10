@@ -15,7 +15,7 @@ El fork cambió el comportamiento de fondo: antes Open5GS trataba a todo disposi
 | Req. | Estado | Hueco que queda |
 |---|---|---|
 | R1 marca de eNB | Completo | La marca viene de una lista en la configuración, no del eNB |
-| R2 RAT type | Completo en S6a y S11 | El SMF sigue informando EUTRAN hacia el PCRF (Gx) y el cobro (Gy) |
+| R2 RAT type | Completo en S6a, S11 y Gx (A4) | Gy sin medir (no hay OCS en el lab) |
 | R3 timers NB-S1 | Medido en T3460, T3450, T3470 y T3489 (A3) | T3422 sin medir: requiere MongoDB como replica set |
 | R4 funciones anunciadas | Opción apagada por defecto | Si un módulo real la necesita: sin verificar |
 | R5 PSM | Completo | — |
@@ -55,7 +55,7 @@ Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2),
 
 - **Factibilidad:** alta para T3470 y T3489 (horas; pruebas de ~4 min). T3422 necesita disparar el Cancel Location desde el HSS: media.
 
-### A4. R2 de extremo a extremo: Gx y Gy
+### A4. R2 de extremo a extremo: Gx y Gy — HECHO (Gx medido; Gy sin OCS en el lab)
 - **Estado [Leído]:** el SMF normaliza el RAT 8 a EUTRAN al crear la sesión, así que hacia el PCRF (Gx, AVP RAT-Type) y el cobro (Gy, 3GPP-RAT-Type) sigue saliendo EUTRAN. La constante `OGS_DIAM_RAT_TYPE_EUTRAN_NB_IoT` (1005) ya existe.
 - **Cambio:** guardar en la sesión del SMF que el acceso es NB-IoT y usarlo solo al construir Gx/Gy, sin tocar las otras ~20 comprobaciones del SMF.
 - **Riesgo [Sin verificar]:** no se comprobó cómo reacciona el PCRF de Open5GS a RAT-Type 1005.

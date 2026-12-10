@@ -9,7 +9,7 @@ Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo 
 | Req. | Qué | Estado | Documento |
 |---|---|---|---|
 | R1 | Marcar un eNB como NB-IoT por configuración | **Implementado y probado** | [R1](R1-marca-enb-nbiot.md) |
-| R2 | RAT type NB-IoT en S6a y S11 (Gn fuera; requiere cambio en el SMF) | **Implementado y probado** | [R2](R2-rat-type.md) |
+| R2 | RAT type NB-IoT en S6a, S11 y Gx/Gy (Gn fuera; requiere cambio en el SMF) | **Implementado y probado (Gy sin medir)** | [R2](R2-rat-type.md) |
 | R3 | Timers NAS +240 s (EMM) / +180 s (ESM) en NB-S1 | **Implementado; medido en 4 de 5 timers** | [R3](R3-timers-nbs1.md) |
 | R4 | EPS network feature support | **Opción implementada (apagada por defecto); sin verificar con módulo real** | [R4](R4-network-feature-support.md) |
 | **R5** | **PSM: T3324 y T3412 extendido** | **Implementado y probado (Attach, TAU y timer de alcanzabilidad)** | [R5](R5-psm.md) |
