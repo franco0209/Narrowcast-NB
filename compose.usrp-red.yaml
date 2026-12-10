@@ -1,0 +1,10 @@
+# Override para USRP conectados por RED (X300/X310, N2xx). Uso, desde la raíz del repo:
+#   docker compose --profile radio -f compose.yaml -f compose.usrp-red.yaml create enb-nbiot
+# Esta rama de OAI busca el USRP por difusión ("type=x300"); la difusión no atraviesa la red interna de Docker,
+# así que el eNB usa la red del equipo y se presenta al MME desde la IP del equipo en la red del lab (10.44.0.1).
+services:
+  enb-nbiot:
+    network_mode: host
+    networks: !reset {}
+    environment:
+      ENB_IP: 10.44.0.1

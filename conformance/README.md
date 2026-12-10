@@ -36,7 +36,9 @@ El banco comprueba que el binario en ejecución corresponde al destino declarado
 | `fork` | MME y SMF del fork + `compose/mme.fork.yaml` (PSM, eDRX, lista `nbiot`, S1-U data) | Las brechas deben desaparecer |
 | `fork-stock-smf` | MME del fork con SMF original | Solo TC-11s: el SMF original rechaza el RAT NB-IoT |
 
-Montar el fork (`FORK_BUILD` = directorio de compilación del fork), desde la raíz del repo:
+La imagen del núcleo (`narrowcast-nb/open5gs:local`) ya se construye **desde el fork** (ver el README del repo), así que con ella corriendo y `compose/mme.fork.yaml` montado el destino es `fork`. La referencia `upstream` es la imagen `narrowcast-nb/open5gs-upstream:local` (Open5GS original; cómo construirla en el README del repo; otra etiqueta con `UPSTREAM_IMAGE`). Para comparar, el MME original se arranca con `OPEN5GS_IMAGE=narrowcast-nb/open5gs-upstream:local docker compose up -d --no-deps --force-recreate mme pgwc`.
+
+Alternativa para desarrollar el fork sin reconstruir la imagen: montar binarios recién compilados (`FORK_BUILD` = directorio de compilación del fork), desde la raíz del repo:
 
 ```bash
 export FORK_BUILD=/ruta/al/build
@@ -55,7 +57,7 @@ TARGET=upstream .venv/bin/python -m pytest -q -p no:cacheprovider -rx tests
 RUN_SLOW=1 TARGET=fork .venv/bin/python -m pytest -q -p no:cacheprovider -k tc04 tests   # incluye los casos lentos (~4-7 min cada uno)
 ```
 
-Variables: `MME_HOST` (por defecto `10.44.0.10`), `UE_FILE`, `EVID_ROOT` (por defecto `conformance/resultados/`, ignorado por git), `NARROWCAST_DIR` (raíz del repo), `FORK_SRC` (clon del fork, para anotar su commit en cada resultado), `RUN_SLOW=1` (casos que esperan la expiración real de un timer).
+Variables: `MME_HOST` (por defecto `10.44.0.10`), `UPSTREAM_IMAGE` (por defecto `narrowcast-nb/open5gs-upstream:local`), `UE_FILE`, `EVID_ROOT` (por defecto `conformance/resultados/`, ignorado por git), `NARROWCAST_DIR` (raíz del repo), `FORK_SRC` (clon del fork, para anotar su commit en cada resultado), `RUN_SLOW=1` (casos que esperan la expiración real de un timer).
 
 Los casos que se esperan como fallo en el original están marcados `xfail(strict=True, raises=GapAssertion)`: si el original empezara a cumplirlos, la prueba avisa.
 

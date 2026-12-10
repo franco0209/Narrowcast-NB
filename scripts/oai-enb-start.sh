@@ -5,10 +5,13 @@ set -euo pipefail
 PLAN="${RF_PLAN:-/data/rf-plan.yaml}"
 TMPL=/config/enb.nbiot.conf.tmpl
 OUT=/tmp/enb.nbiot.conf
-get() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\$/\1/p" "$PLAN" 2>/dev/null | head -n1; }
+# valor de una clave del plan, sin comillas ni comentario final ("clave: valor   # comentario")
+get() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" "$PLAN" 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }
 
-if [ "${S1_ONLY:-0}" = 1 ]; then          # prueba de S1 sin plan RF ni radio (no emite)
-  BAND=${BAND:-3}; DL_HZ=${DL_HZ:-1840000000}; TXG=0
+if [ "${S1_ONLY:-0}" = 1 ]; then
+  # Desactivado: lte-softmodem abre el USRP si lo encuentra y EMITIRIA (antes decia "no emite", y no era cierto
+  # con un USRP accesible). Para probar S1 sin radio, usar el Laboratorio (oai-lab, radio falsa).
+  echo "ERROR: S1_ONLY esta desactivado por seguridad (emitiria con un USRP conectado). Usa el Laboratorio (oai-lab)."; exit 1
 else
   [ -f "$PLAN" ] || { echo "ERROR: no hay plan RF ($PLAN)"; exit 1; }
   BAND=$(get band); DL_HZ=$(get dl_freq_hz); TXG=$(get tx_gain)
@@ -21,7 +24,12 @@ esac
 # En esta rama de OAI "tx_gain" del .conf se pasa tal cual a UHD set_tx_gain(): es GANANCIA en dB (no atenuacion).
 # Cadena: enb_config.c -> lte-softmodem.c (openair0_cfg.tx_gain) -> usrp_lib.cpp. Se usa el valor del plan sin convertir.
 # La potencia real depende del modelo de USRP: medirla con analizador de espectro antes de usar antena.
+# Red PLMN (debe coincidir con la SIM) y ancho de la portadora LTE que aloja el NB-IoT, desde el plan RF.
+MCC=$(get mcc); MNC=$(get mnc); NRB=$(get n_rb_dl)
+MCC=${MCC:-001}; MNC=${MNC:-01}; NRB=${NRB:-50}
+case "$NRB" in 25|50) ;; *) echo "ERROR: n_rb_dl debe ser 25 (5 MHz) o 50 (10 MHz)"; exit 1;; esac
 sed -e "s/@BAND@/$BAND/" -e "s/@DL_HZ@/$DL_HZ/" -e "s/@UL_OFFSET@/$UL_OFFSET/" -e "s/@TX_GAIN@/$TXG/" \
+    -e "s/@MCC@/$MCC/" -e "s/@MNC@/$MNC/" -e "s/@N_RB_DL@/$NRB/" \
     -e "s/@MME_IP@/${MME_IP:-10.44.0.10}/" -e "s#@ENB_IP@#${ENB_IP:-10.44.0.40}#g" "$TMPL" > "$OUT"
-echo "eNB NB-IoT: banda $BAND, DL $DL_HZ Hz, UL offset $UL_OFFSET, ganancia TX $TXG dB, MME ${MME_IP:-10.44.0.10}"
+echo "eNB NB-IoT: banda $BAND, DL $DL_HZ Hz, UL offset $UL_OFFSET, ganancia TX $TXG dB, PLMN $MCC/$MNC, $NRB PRB, MME ${MME_IP:-10.44.0.10}"
 exec /opt/oai/cmake_targets/lte_build_oai/build/lte-softmodem -O "$OUT" -S "$@"

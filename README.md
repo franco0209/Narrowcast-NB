@@ -52,6 +52,8 @@ docker compose build mme webui app
 
 Name these three services: `mme` builds the image shared by the whole core, and `app` the one shared by the panel and the lab simulator.
 
+**The core is built from the NB-IoT fork of Open5GS** ([`franco0209/open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot), Open5GS v2.7.5 + requirements R1-R9), pinned to an exact commit in `compose.yaml`. With its options off (the default `config/open5gs/mme.yaml`) it behaves like stock Open5GS; what each option does is in [`docs/fork-mme/`](docs/fork-mme/README.md). To build stock Open5GS instead, set `OPEN5GS_REPO` and `OPEN5GS_COMMIT` in `.env` (see `.env.example`).
+
 ### 3. Start them
 
 ```bash
@@ -99,7 +101,17 @@ docker compose down                                  # stop, keeping data
 docker compose down -v                               # stop and DELETE the subscribers
 ```
 
-For real radio you also need a USRP, a module with a SIM and written authorisation: follow the Spanish guide and [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md).
+For real radio you also need a USRP, a module with a SIM and written authorisation: follow the field guide [`docs/operacion/prueba-de-campo.md`](docs/operacion/prueba-de-campo.md) (USRP X300 setup, SIM, spectrum sweep, safe transmission sessions; in Spanish) and the rules in [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md). As of 2026-12-10 the OAI NB-IoT eNB does not yet stay on air with a real USRP: the guide states what was measured and what is missing.
+
+### Conformance bench (optional)
+
+[`conformance/`](conformance/README.md) runs the same S1AP/NAS test cases against stock Open5GS and the fork. It needs a stock image to compare with:
+
+```bash
+docker build -t narrowcast-nb/open5gs-upstream:local \
+  --build-arg OPEN5GS_REPO=https://github.com/open5gs/open5gs.git \
+  --build-arg OPEN5GS_COMMIT=7dfd9a39649700c24c22f1978ed7a35541a72cca docker/open5gs
+```
 
 ## Troubleshooting
 

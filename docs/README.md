@@ -13,6 +13,7 @@ La documentación está organizada **por lo que quieres hacer**, y cada tema viv
 | Probar toda la red **sin hardware** | [`laboratorio/implementacion.md`](laboratorio/implementacion.md) |
 | Saber qué está hecho, qué falta y qué está verificado | [`proyecto/estado.md`](proyecto/estado.md) |
 | Ver qué requisitos NB-IoT se han añadido al MME de Open5GS (fork), uno por uno | [`fork-mme/README.md`](fork-mme/README.md) |
+| Montar la prueba de campo con USRP real y un módulo (y ver qué se ha logrado) | [`operacion/prueba-de-campo.md`](operacion/prueba-de-campo.md) |
 | Reproducir las pruebas de conformidad del fork (eNB/UE emulados) | [`../conformance/README.md`](../conformance/README.md) |
 | Respuestas breves a las dudas más repetidas | [`operacion/preguntas-frecuentes.md`](operacion/preguntas-frecuentes.md) |
 
@@ -29,6 +30,7 @@ docs/
 │   ├── docker-y-compilacion.md        imágenes, compilación, Compose, variables, comandos
 │   ├── panel.md                       panel de control: API, tiempo real, frontend, seguridad
 │   ├── seguridad-rf.md                reglas de emisión de radio y cómo se hacen cumplir
+│   ├── prueba-de-campo.md             USRP real + módulo: preparación, barrido, sesiones seguras y estado
 │   └── preguntas-frecuentes.md        respuestas breves
 ├── arquitectura/                      cómo está construido
 │   ├── vision-general.md              capas, red e IP, MQTT, suscriptores, firmware; cómo comprobar el código citado

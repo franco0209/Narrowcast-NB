@@ -2,10 +2,16 @@ FROM ubuntu:22.04@sha256:0e0a0fc6d18feda9db1590da249ac93e8d5abfea8f4c3c0c849ce51
 
 ARG DEBIAN_FRONTEND=noninteractive
 ARG LAIN5G_VERSION=1.1.5
-ARG OPEN5GS_VERSION=v2.7.5
-ARG OPEN5GS_COMMIT=7dfd9a39649700c24c22f1978ed7a35541a72cca
+# Por defecto: el fork NB-IoT de Open5GS (v2.7.5 + R1-R9), fijado por commit.
+# Open5GS original (para comparar con el banco de conformidad):
+#   --build-arg OPEN5GS_REPO=https://github.com/open5gs/open5gs.git
+#   --build-arg OPEN5GS_COMMIT=7dfd9a39649700c24c22f1978ed7a35541a72cca
+ARG OPEN5GS_REPO=https://github.com/franco0209/open5gs-nbiot.git
+ARG OPEN5GS_COMMIT=f290f6af3ba902b897d444b24429b187343dffe4
 
 LABEL org.opencontainers.image.version="${LAIN5G_VERSION}" \
+      org.opencontainers.image.revision="${OPEN5GS_COMMIT}" \
+      narrowcast.open5gs.repo="${OPEN5GS_REPO}" \
       org.opencontainers.image.source="https://github.com/Narrowcast-NB"
 
 RUN apt-get update \
@@ -42,10 +48,10 @@ RUN apt-get update \
 
 WORKDIR /opt
 
-RUN git clone --depth 1 --branch "${OPEN5GS_VERSION}" https://github.com/open5gs/open5gs.git open5gs \
+RUN git init -q open5gs \
     && cd open5gs \
-    && git fetch --depth 1 origin "${OPEN5GS_COMMIT}" \
-    && git checkout --detach "${OPEN5GS_COMMIT}" \
+    && git fetch --depth 1 "${OPEN5GS_REPO}" "${OPEN5GS_COMMIT}" \
+    && git checkout --detach FETCH_HEAD \
     && test "$(git rev-parse HEAD)" = "${OPEN5GS_COMMIT}" \
     && meson setup build --prefix=/usr/local \
     && ninja -C build \

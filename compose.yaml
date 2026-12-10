@@ -2,7 +2,12 @@ name: narrowcast-nb
 
 x-open5gs: &open5gs
   image: ${OPEN5GS_IMAGE:-narrowcast-nb/open5gs:local}
-  build: { context: docker/open5gs }
+  # Por defecto se compila el fork NB-IoT de Open5GS (https://github.com/franco0209/open5gs-nbiot), fijado por commit.
+  build:
+    context: docker/open5gs
+    args:
+      OPEN5GS_REPO: ${OPEN5GS_REPO:-https://github.com/franco0209/open5gs-nbiot.git}
+      OPEN5GS_COMMIT: ${OPEN5GS_COMMIT:-f290f6af3ba902b897d444b24429b187343dffe4}
   restart: unless-stopped
 
 services:
@@ -188,6 +193,7 @@ services:
     image: ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}
     container_name: nb-enb-nbiot
     command: ["/scripts/oai-enb-start.sh"]
+    cap_add: [SYS_NICE]      # OAI fija prioridad de tiempo real a sus hilos; sin esto aborta ("Error setting thread priority")
     environment:
       S1_ONLY: ${S1_ONLY:-0}
       RF_PLAN: /data/rf-plan.yaml

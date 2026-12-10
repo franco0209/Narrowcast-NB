@@ -10,3 +10,7 @@ duracion_max_s: 600
 portadora_libre: no # sí/no: barrido hecho y sin señales reales en esa portadora
 antena_autorizada: no  # sí solo con permiso escrito del docente (modo antena)
 autorizado_por:     # nombre del docente y fecha
+# Red PLMN de la celda: debe coincidir con la SIM del módulo (los primeros 5-6 dígitos de su IMSI). Por defecto 001/01.
+mcc: "001"
+mnc: "01"
+n_rb_dl: 50         # ancho de la portadora LTE que aloja el NB-IoT: 50 (10 MHz) o 25 (5 MHz)

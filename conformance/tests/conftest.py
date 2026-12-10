@@ -16,7 +16,7 @@ def _sh(*a): return subprocess.run(a, capture_output=True, text=True).stdout.str
 TARGET = os.environ.get("TARGET", "upstream")          # upstream | fork-baseline | fork-psm-off | fork
 GAP_EXPECTED = TARGET in ("upstream", "fork-baseline", "fork-psm-off")    # sin PSM activo: la brecha debe seguir presente
 EVID = os.path.join(EVID_ROOT, TARGET)
-IMAGE = "narrowcast-nb/open5gs:local"
+IMAGE = os.environ.get("UPSTREAM_IMAGE", "narrowcast-nb/open5gs-upstream:local")   # Open5GS ORIGINAL (referencia del destino upstream)
 
 def _binary_sha(): return _sh("docker", "exec", "nb-mme", "sha256sum", "/usr/local/bin/open5gs-mmed").split()[0]
 def _image_binary_sha():

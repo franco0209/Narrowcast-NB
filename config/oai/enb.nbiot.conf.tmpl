@@ -17,9 +17,9 @@ eNBs =
     // Tracking area code, 0x0000 and 0xfffe are reserved values
     tracking_area_code  =  "1";
 
-    mobile_country_code =  "001";
+    mobile_country_code =  "@MCC@";
 
-    mobile_network_code =  "01";
+    mobile_network_code =  "@MNC@";
 
        ////////// Physical parameters:
 
@@ -36,7 +36,7 @@ eNBs =
         downlink_frequency      			      = @DL_HZ@L;
         uplink_frequency_offset 			      = @UL_OFFSET@;
         Nid_cell					              = 0;
-        N_RB_DL                 			      = 50;
+        N_RB_DL                 			      = @N_RB_DL@;
         Nid_cell_mbsfn          			      = 0;
         nb_antenna_ports				          = 1;
         nb_antennas_tx          			      = 1;
