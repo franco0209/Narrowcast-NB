@@ -49,6 +49,6 @@ Con T3412 extendido de 1 h, el MME seguiría usando `t3412 + 240 s` (~13 min) y 
 ## Sin verificar
 - **La expiración se midió solo para T3412 extendido = 2 s**, no para 1 h (el valor de la prueba de Attach y TAU). Lo que se demuestra es que el timer usa el periodo negociado, no que 1 h funcione por separado.
 - **Implicit detach**: no se esperó al segundo timer (otros ~242 s); solo se observó la expiración del primero.
-- **T3324 se concede pero no se aplica**: el MME sigue paginando a un UE en PSM (R6).
+- T3324 se concede y se aplica desde R6 (sin paging con T3324 expirado): ver [R6](R6-ue-psm-sin-paging.md).
 - El TAU se probó con el UE conectado tras el Attach (no con un TAU periódico desde inactivo ni con cambio de TA real).
 - El UE emulado es LTE con los IEs de PSM, no un UE NB-S1; no hay módulo real; sin captura de paquetes.

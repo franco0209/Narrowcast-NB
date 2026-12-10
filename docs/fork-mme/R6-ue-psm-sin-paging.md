@@ -1,24 +1,42 @@
 # R6 — UE en PSM: no alcanzable, sin paging
 
-**Estado: NO implementado.**
+**Estado: IMPLEMENTADO y probado (Attach, UE inactivo, dato de bajada).**
+Commit del fork: `c74e273` (`mme: [R6] do not page a UE in PSM after T3324 expired`), 4 archivos, +35 −1.
 
-> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
-> Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
-> Especificación citada: ETSI TS 124 301 v13.12.0 (Release 13). Los números de línea del código son de v2.7.5.
+> Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5. El fork es **local**: todavía no está publicado.
+> Etiquetas: **[Leído]** · **[Medido]** · **[Inferencia]** · **[Sin verificar]**. Especificación: TS 24.301 §5.3.11, TS 23.401 §4.3.22, TS 29.274.
 
 ## Qué exige
-Tras expirar T3324, un UE en PSM está fuera de alcance: el MME no debe paginarlo (TS 24.301 §5.3.11; TS 23.401 §4.3.22). Los datos de bajada que lleguen deben tratarse como destinatario no alcanzable.
+Tras pasar a inactivo y expirar T3324, el UE en PSM no es alcanzable: el MME no debe paginarlo y debe tratar el dato de bajada como destinatario no alcanzable.
 
-## Estado en v2.7.5
-- Con el UE en ECM-IDLE, una *Downlink Data Notification* **siempre** dispara paging: no hay ninguna comprobación de PSM (`src/mme/mme-s11-handler.c:1557-1660`, el paging está en `:1648-1650`) [Leído].
-- Existe infraestructura útil: *mobile reachable* e *implicit detach* (`emm-sm.c:210-217` y `:268`; timers creados en `mme-context.c:3550-3559`) [Leído].
-- Desde R5, esos timers usan el T3412 extendido negociado, pero **T3324 se concede y no se usa**.
+## Estado antes (v2.7.5)
+Con el UE en ECM-IDLE, una *Downlink Data Notification* **siempre** paginaba: no había ninguna comprobación de PSM (`src/mme/mme-s11-handler.c`, rama `if (ECM_IDLE(mme_ue))`) [Leído]. Con R5, T3324 se concedía pero no se usaba.
 
 ## Qué se actualizó
-Nada todavía (solo lo heredado de R5).
+| Archivo | Cambio |
+|---|---|
+| `mme-context.h` | Campo `psm.idle_since` (instante en que el UE pasó a inactivo) y prototipos `mme_ue_psm_mark_idle()` y `mme_ue_psm_unreachable()` |
+| `mme-context.c` | `mme_ue_psm_mark_idle()` guarda la hora solo si se concedió T3324; `mme_ue_psm_unreachable()` devuelve verdadero si el UE está inactivo y ya pasó T3324 (unidades GPRS timer 2: 2 s, 1 min, decihora) |
+| `s1ap-handler.c` | Una línea: al liberar el contexto S1 y arrancar el timer de alcanzabilidad, se marca el UE como inactivo |
+| `mme-s11-handler.c` | En la Downlink Data Notification, si el UE es inalcanzable por PSM, **no se pagina**: se responde al SGW con la causa `Unable to page UE` (90) y se registra `UE in PSM (T3324 expired): no paging` |
 
-## Cambio previsto
-Timer de "tiempo activo" T3324 por UE; al expirar, marcar al UE como no alcanzable; en la Downlink Data Notification, no paginar y contestar al SGW con la causa adecuada (o con el IE de duración de buffering, ya descrito en las tablas de `lib/gtp/v2`) [Inferencia: la ruta exacta de respuesta].
+## Decisiones
+- **No se creó un timer nuevo**: se compara la hora actual con `idle_since + T3324` solo cuando llega un dato de bajada. Menos estado y sin carreras con otros timers.
+- Con `mme.psm.enabled: false` (por defecto) T3324 nunca se concede, `idle_since` queda en 0 y el comportamiento es el original.
+- La causa 90 `Unable to page UE` es una **elección mía** entre las causas existentes de TS 29.274 [Inferencia]; no se verificó con un SGW que reaccione a ella.
 
-## Pruebas
-**TC-05**: llega dato de bajada tras T3324 → no hay Paging. Estado esperado en upstream: FAIL [Inferencia, ahora respaldada por la lectura del manejador de Downlink Data Notification]. No existe aún; requiere simular tráfico de bajada hacia el UE.
+## Pruebas (MME real, 5 ejecuciones por configuración, resultados idénticos)
+| Caso | Fork, PSM activo | Fork, PSM apagado | Upstream |
+|---|---|---|---|
+| TC-05: T3324 = 2 s, UE inactivo 4 s, dato de bajada → **sin** `Paging` S1AP y línea de log | **PASS** | no aplica | no aplica |
+| TC-05c (control): T3324 = 1 min, dato de bajada al 1 s → **sí** hay `Paging` | **PASS** | no aplica | no aplica |
+| TC-05d (control): T3324 pedido pero no concedido → **sí** hay `Paging` | no aplica | PASS | PASS |
+| Regresión (TC-06, TC-03r, TC-07, TC-07t…) | PASS | PASS | PASS |
+
+El dato de bajada es un `ping` real desde el PGW-U hacia la IP del UE; el paging se detecta como mensaje `Paging` recibido por el eNB emulado. Cada resultado guarda el hash del binario del MME en ejecución. Patch: `evidencia/t7-fork/patches/0002-…`.
+
+## Sin verificar
+- **Un fallo no explicado**: en una tanda de 3 ejecuciones del fork falló una vez un caso (no se guardó cuál); no se reprodujo en 18 ejecuciones siguientes. Sospeché una carrera del banco al leer la IP del UE desde el log del SMF y la corregí (espera a una sesión nueva); después, 10 + 5 ejecuciones sin fallos. La causa **no está confirmada**.
+- La reacción del SGW a la causa 90 y qué pasa con el dato en búfer: no se midió (solo se ve que el MME no pagina).
+- El UE vuelve a ser alcanzable al hacer TAU o Service Request: solo se probó la conexión nueva tras Attach. [Sin verificar]
+- T3324 en unidades distintas de 2 s y 1 min (decihora) no se probó. El UE sigue siendo un UE LTE emulado, sin módulo real.
