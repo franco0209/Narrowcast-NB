@@ -1,6 +1,6 @@
 # R3 — Timers NAS del MME: +240 s (EMM) y +180 s (ESM) en NB-S1
 
-**Estado: NO implementado.**
+**Estado: IMPLEMENTADO; medido en T3460 y T3450. T3422, T3470 y T3489 están implementados pero sin medir.** Commit del fork: `ec4b6bc` (`mme: [R3] add 240 s (EMM) / 180 s (ESM) to NAS timers for NB-S1 UEs`), 4 archivos.
 
 > Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
 > Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
@@ -28,10 +28,31 @@ Tabla estática, sin distinguir el modo (`src/mme/mme-timer.c:26-50`) [Leído]:
 2. **T3413 y T3415** son "dependientes de la red" y la NOTA 8 de la tabla matiza su cálculo en NB-S1. No se debe asumir +240 s sin revisar esa interpretación.
 
 ## Qué se actualizó
-Nada todavía.
+| Archivo | Cambio |
+|---|---|
+| `mme-timer.h/.c` | Nueva `mme_timer_duration(mme_ue, id)`: devuelve la duración base y le suma **240 s** (T3422, T3450, T3460, T3470) o **180 s** (T3489) si el UE entró por un eNB marcado NB-IoT (R1) |
+| `nas-path.c`, `emm-sm.c` | Los 8 puntos donde se arrancaban esos timers usan ahora `mme_timer_duration()` en vez de la duración fija |
 
-## Cambio previsto
-Sumar 240 s / 180 s a la duración al arrancar cada timer cuando el eNB del UE está marcado NB-IoT (depende de R1, ya implementado: `enb->nbiot`), sin tocar la tabla estática.
+- Se calcula **en cada arranque** del timer, también en las retransmisiones, como pide §4.7 (se calcula al iniciar el procedimiento).
+- El número de reintentos (`max_count`) no cambia.
+- Sin eNB marcado (o sin la lista `nbiot`), la duración es la original.
 
-## Pruebas
-**TC-04a** (EMM: primer intervalo de T3450 y T3460 = base + 240 s) y **TC-04b** (ESM: T3489 = 4 + 180 s). Son lentas (~4-5 min cada una) y van a una ejecución nocturna. Ninguna existe aún.
+## Decisión sobre T3413 (paging)
+**No se modificó.** La tabla 10.2.2 lo marca con la NOTA 8: «en NB-S1 el valor se calcula con un valor de timer NAS **dependiente de la red**» (texto de la especificación, líneas 25928-25929 de la extracción), no con +240 s fijos. Es una decisión del operador y queda fuera de este requisito. T3415 no existe en el MME.
+
+## Pruebas (MME real)
+Se mide el tiempo hasta la **primera retransmisión** del mensaje al que el eNB emulado no responde:
+| Caso | eNB | Esperado | Medido |
+|---|---|---|---|
+| T3460: Authentication Request sin respuesta | no marcado | 3 s | **3,0 s** |
+| T3450: Attach Accept sin Attach Complete | no marcado | 6 s | **6,0 s** |
+| T3460 | NB-IoT (`0x1A2B3`) | 3 + 240 = 243 s | **243,0 s** |
+| T3450 | NB-IoT (`0x1A2B3`) | 6 + 240 = 246 s | **246,0 s** |
+
+Los dos casos de NB-IoT son lentos (~4 min cada uno; `RUN_SLOW=1`). La regresión completa pasa en las tres configuraciones.
+
+## Sin verificar
+- **T3422, T3470 y T3489**: el código usa `mme_timer_duration()` pero no se midió su expiración (T3489 requiere un flujo con ESM Information Request; T3470 y T3422, un Identity Request o un detach iniciado por la red). Son el mismo cambio mecánico.
+- **Valores base de Open5GS**: T3422, T3460 y T3470 usan 3 s, no los 6 s de la tabla; se mantienen y la prueba usa la base de Open5GS + 240 s.
+- **Qué pasa si el eNB cambia de tipo con el UE conectado** (traspaso entre eNB NB-IoT y LTE): no se probó.
+- Medición con un UE emulado, no con un módulo real (un UE real también debe esperar más: ver §4.7 para el UE).
