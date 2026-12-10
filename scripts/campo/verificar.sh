@@ -27,7 +27,9 @@ else bad "USRP no responde en $ADDR"; fi
 echo "== Plan RF ($PLAN)"
 scripts/rf-check.sh >/tmp/rfcheck.$$ 2>&1 && ok "rf-check: se puede transmitir" || { bad "rf-check bloquea:"; grep FAIL /tmp/rfcheck.$$ | sed 's/^/        /'; }
 rm -f /tmp/rfcheck.$$
-MCC=$(get mcc); MNC=$(get mnc); NRB=$(get n_rb_dl); MCC=${MCC:-001}; MNC=${MNC:-01}; echo "      red del plan: $MCC/$MNC, ${NRB:-50} PRB"
+MCC=$(get mcc); MNC=$(get mnc); NRB=$(get n_rb_dl); MCC=${MCC:-001}; MNC=${MNC:-01}; NRB=${NRB:-25}; echo "      red del plan: $MCC/$MNC, $NRB PRB"
+[ "$NRB" = 25 ] && ok "25 PRB: el ancla NB-IoT de OAI (PRB 22) cae en la rejilla de 100 kHz" \
+                || bad "n_rb_dl: $NRB; debe ser 25 (con otro ancho el ancla NB-IoT de OAI queda fuera de la rejilla)"
 
 echo "== Módulo ($PORT)"
 IMSI=""

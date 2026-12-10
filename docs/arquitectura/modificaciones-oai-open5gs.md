@@ -12,12 +12,12 @@ Hay cuatro tipos de cambio. Conviene separarlos porque cada uno tiene un alcance
 
 | Tipo | Qué significa | Open5GS | OAI |
 |---|---|---|---|
-| **A. Código fuente** | Cambiar líneas de C del proyecto | **Ninguno** | **Uno, ya aplicado a la imagen** (§6): el decodificador S1AP omite el IE `Masked-IMEISV`; sin él, un módulo real no se registraría |
+| **A. Código fuente** | Cambiar líneas de C del proyecto | **Ninguno** en esta imagen (las funciones NB-IoT del MME van en el fork `open5gs-nbiot`) | **Dos, aplicados a la imagen**: el decodificador S1AP omite el IE `Masked-IMEISV` (§6) y el MIB-NB anuncia el PRB real del ancla (§6.1) |
 | **B. Script de instalación** | Cambiar los scripts con que el proyecto se compila | Ninguno | **Dos**: se fija la versión de una dependencia (`protobuf-c`) y se aplica la corrección de §6 |
 | **C. Configuración** | Editar los archivos de configuración que el proyecto ofrece | **Sí**: 7 archivos YAML + freeDiameter | **Sí**: 1 plantilla `.conf` |
 | **D. Empaquetado y entorno** | Cómo se compila, en qué sistema, con qué permisos y red corre | Sí | Sí |
 
-Es decir: **no modificamos el código de Open5GS**, lo compilamos tal cual y lo configuramos. **En OAI modificamos una sola cosa de código**, la de §6 (un `return -1` pasa a `break` en el decodificador S1AP generado), más un script de instalación y su configuración.
+Es decir: **no modificamos el código de Open5GS**, lo compilamos tal cual y lo configuramos. **En OAI modificamos dos cosas de código**: la de §6 (un `return -1` pasa a `break` en el decodificador S1AP generado) y la de §6.1 (el MIB-NB calcula `eutra-CRS-SequenceInfo` en vez de anunciar un 8 fijo), más un script de instalación y su configuración.
 
 Lo demás de este documento da el detalle de cada cambio, archivo por archivo.
 
@@ -42,6 +42,8 @@ Lo demás de este documento da el detalle de cada cambio, archivo por archivo.
 | 13 | OAI | C | `tx_gain` pasa **sin convertir** (antes se calculaba `90 − tx_gain`) | `scripts/oai-enb-start.sh` | Se comprobó en el código que OAI lo trata como ganancia |
 | 14 | OAI | C | Desplazamiento de subida (UL) según la banda | `scripts/oai-enb-start.sh` | Cada banda tiene su par DL/UL |
 | 15 | OAI | A | **APLICADO**: el decodificador S1AP omite los IE desconocidos con criticidad *ignore* (`return -1` → `break`) | `s1ap_decoder.c` (generado), vía `docker/oai-nbiot/patch-s1ap.py` | Ver §6 |
+| 16 | OAI | A | **APLICADO**: el MIB-NB anuncia `eutra-CRS-SequenceInfo` según el PRB del ancla (25 PRB, PRB 22 → 26) en vez de 8 | `asn1_msg_NB_IoT.c`, vía `docker/oai-nbiot/patch-nbiot-mib.py` | Ver §6.1 |
+| 17 | OAI | C | En campo solo se admite `N_RB_DL = 25` | `scripts/oai-enb-start.sh`, `scripts/campo/verificar.sh` | Con 50 PRB el ancla de OAI (PRB 22) queda fuera de la rejilla de 100 kHz; ver §6.1 |
 
 ---
 
@@ -145,7 +147,7 @@ Se construye **sin modificar** desde `open5gs/webui` (`npm ci && npm run build`)
 
 ### 4.1 Código fuente: un solo cambio en la imagen (§6)
 
-`docker/oai-nbiot/Dockerfile` clona `develop-nb-iot` (clon superficial) y verifica que el commit sea `677bbab2…`. Después compila con el propio script de OAI: `./build_oai -I --eNB -x -w USRP --install-system-files`. **No se edita ningún `.c` ni `.h` de OAI salvo el paso posterior de §6**, que corrige un fragmento del decodificador S1AP *generado* durante la compilación.
+`docker/oai-nbiot/Dockerfile` clona `develop-nb-iot` (clon superficial) y verifica que el commit sea `677bbab2…`. Después compila con el propio script de OAI: `./build_oai -I --eNB -x -w USRP --install-system-files`. **No se edita ningún `.c` ni `.h` de OAI salvo los pasos posteriores de §6** (un fragmento del decodificador S1AP *generado* durante la compilación) **y §6.1** (el valor `eutra-CRS-SequenceInfo` del MIB-NB).
 
 ### 4.2 Único cambio en la instalación: `protobuf-c`
 
@@ -171,11 +173,12 @@ La plantilla `config/oai/enb.nbiot.conf.tmpl` parte del archivo de ejemplo que t
 | `downlink_frequency` | `2685000000` | `@DL_HZ@` (del plan RF) | Depende de la banda y la portadora elegida |
 | `uplink_frequency_offset` | `-120000000` | `@UL_OFFSET@` (por banda) | Cada banda tiene su desplazamiento |
 | `tx_gain` | `90` | `@TX_GAIN@` (del plan RF) | Ganancia validada por el plan (ver 4.4) |
+| `N_RB_DL` | `50` | `@N_RB_DL@` (del plan RF; en campo solo `25`) | Ver §6.1 |
 | `mme_ip_address` | `127.0.0.3` | `@MME_IP@` (`10.44.0.10`) | El MME está en otro contenedor |
 | `ENB_INTERFACE_NAME_FOR_S1_MME` / `S1U` | `lo` | `eth0` | Interfaz del contenedor |
 | `ENB_IPV4_ADDRESS_FOR_S1_MME` / `S1U` | `127.0.0.2` / `127.0.0.5` | `@ENB_IP@/24` (`10.44.0.40`) | IP propia del eNB |
 
-**Se dejaron iguales** (valores del original): `tracking_area_code = 1` (coincide con el TAC del MME), `N_RB_DL = 50`, una antena de transmisión y de recepción, `rx_gain = 120`, `ENB_PORT_FOR_S1U = 2152` y todos los parámetros NB-IoT (`nprach_*`, `npdcch_*` y temporizadores).
+**Se dejaron iguales** (valores del original): `tracking_area_code = 1` (coincide con el TAC del MME), una antena de transmisión y de recepción, `rx_gain = 120`, `ENB_PORT_FOR_S1U = 2152` y todos los parámetros NB-IoT (`nprach_*`, `npdcch_*` y temporizadores).
 
 ### 4.4 Script de arranque (`scripts/oai-enb-start.sh`)
 
@@ -260,6 +263,32 @@ docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -c "Narrowcast-N
 ```
 
 Y de forma funcional: el escenario «Registrar por OAI» del Laboratorio (con `send_imeisv` activo, es decir, con Masked-IMEISV) completa el registro (Attach Accept verificado, *Initial Context Setup Response* y túnel de datos con MQTT real); con el decodificador original se quedaba sin respuesta.
+
+### 6.1 MIB-NB: el PRB del ancla NB-IoT (corregida y aplicada)
+
+**Problema.** La capa física de OAI pone la portadora NB-IoT (NPSS, NSSS, NPBCH y SIB) en el **PRB 22** de la portadora LTE. Ese valor está fijo como `RB_IoT_ID=22` en `phy_procedures_lte_eNb_NB_IoT.c`. El MIB-NB, en cambio, anunciaba `eutra-CRS-SequenceInfo = 8`, también fijo y marcado con un TODO (`asn1_msg_NB_IoT.c`).
+
+Según TS 36.213, Tabla 16.0-1, ese campo identifica el PRB del ancla como n'_PRB = n_PRB − ⌊N_RB_DL/2⌋. Los valores 0 a 17 corresponden a anchos de banda pares y los valores 18 a 31 a anchos impares. El 8 significa n'_PRB = −6 en un ancho de banda **par**. Con 25 PRB y el PRB 22, el valor correcto es n'_PRB = +10, es decir, **26**. El terminal usa ese campo para saber dónde están la CRS de LTE y cuál es su secuencia alrededor del ancla.
+
+**Segundo hallazgo: el ancho de banda.** El ancla NB-IoT in-band solo puede ir en ciertos PRB, los que quedan a ±2,5 o ±7,5 kHz de la rejilla de 100 kHz en la que busca el terminal:
+- con 25 PRB, los PRB 2, 7, 17 y 22;
+- con 50 PRB, los PRB 4, 9, 14, 19, 30, 35, 40 y 45.
+
+Con 25 PRB, el PRB 22 es válido: queda a +1807,5 kHz de la portadora, es decir, a 7,5 kHz de la rejilla. **Con 50 PRB no lo es**, porque queda a 50 kHz de la rejilla y ningún módulo puede encontrarlo. Por eso, en campo, `oai-enb-start.sh` y `verificar.sh` solo admiten `n_rb_dl: 25`. El laboratorio sin radio (`lab/oai-fakerf`) sigue usando 50 PRB: no tiene capa física real y no le afecta.
+
+**Corrección** (`docker/oai-nbiot/patch-nbiot-mib.py`, una capa aparte en el `Dockerfile`):
+- Añade `nbiot_crs_seq_info(N_RB_DL, 22)`, que aplica la Tabla 16.0-1. Si el PRB no es un ancla válida para ese ancho de banda, registra un error y deja el 8 original. Así el laboratorio sin radio, a 50 PRB, se comporta igual que antes.
+- En `config_NB_IoT.c`, OAI copiaba `eutra-CRS-SequenceInfo` en `nb_iot_config.prb_index`, como si fuera el número de PRB. Ahora pone 22. En el eNB nadie lee ese valor para transmitir: solo lo usa el código del lado del terminal. Pero así deja de confundir dos magnitudes distintas.
+- La llamada periódica del MIB (`output_handler_NB_IoT.c`) le pasa `N_RB_DL = 1`, así que la función guarda el valor de la configuración, que llega primero en `init_SI`.
+- El script comprueba que la capa física siga usando el PRB 22 y falla si no encuentra el texto esperado.
+
+**Qué se puede esperar.** `+CEREG: 2,2` / `NO SERVICE` indica que el módulo **no llegó a sincronizarse** con NPSS/NSSS. La búsqueda de celda ocurre antes de leer el MIB, y un `eutra-CRS-SequenceInfo` erróneo rompe la lectura de SIB1-NB, que viene después. La corrección es necesaria, pero **probablemente no basta**: el sospechoso principal del síntoma de la sesión 6 es la generación de NPSS/NSSS en la capa física de OAI.
+
+**Verificación.**
+- Se compilaron los dos objetos corregidos dentro de la imagen, sin errores. **No se probó el enlace completo de `lte-softmodem`** porque esta laptop no tiene espacio en disco; lo hace `docker build` en la PC de laboratorio.
+- La función, probada aparte, devuelve 26 para 25 PRB, también en la llamada periódica.
+- Recorriendo todos los PRB, solo devuelve valor para las anclas conocidas: 15 PRB → 2 y 12; 25 → 2, 7, 17 y 22; 50 → 4 … 45; 100 → 4 … 95. La tabla se reconstruyó de memoria a partir de la definición de n'_PRB: no se contrastó con el texto de TS 36.213, que no está en `evidencia/`. Que salgan exactamente las anclas conocidas es una comprobación de coherencia, no de la norma.
+- **Falta comprobar en el aire que el módulo encuentra la celda.**
 
 ---
 

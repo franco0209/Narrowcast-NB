@@ -10,9 +10,10 @@ Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qu
 | USRP X300 accesible desde OAI (FPGA para UHD 3.15) | Listo |
 | Módulo LilyGO T-SIM7000G controlado por AT | Listo ([`firmware/t-sim7000g-micropython`](../../firmware/t-sim7000g-micropython/README.md)) |
 | Procedimiento seguro de emisión (barrido, plan, corte, registro, vigía, apagado) | Listo ([`scripts/campo/`](../../scripts/campo)) |
-| **eNB OAI en el aire de forma estable** | **No**: en la laptop de pruebas (ThinkPad T470p, 4 CPU, Ethernet 1 GbE) OAI aborta a los pocos segundos |
+| eNB OAI en el aire de forma estable | **Sí en la PC de laboratorio** (sesión 6: 300 s, 75 muestras tardías). En la laptop de pruebas (ThinkPad T470p, 4 CPU, Ethernet 1 GbE) OAI aborta a los pocos segundos |
+| **El módulo encuentra la celda** | **Pendiente**: en la sesión 6 se quedó buscando (`+CEREG: 2,2`, `NO SERVICE`). Se corrigió el MIB-NB de OAI ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)); el sospechoso principal es la generación de NPSS/NSSS en OAI |
 
-Cinco sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
+Seis sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
 
 | Sesión | Cambio | Resultado |
 |---|---|---|
@@ -21,6 +22,7 @@ Cinco sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registra
 | 3 | 10 MHz, gobernador *performance*, búferes de red 32 MB | `got 14808 of 15360`, OAI sale |
 | 4 | **5 MHz** (`n_rb_dl: 25`) | `got 1560 of 7680`, OAI sale |
 | 5 | 5 MHz y estados de reposo C1-C10 desactivados | `got 644 of 7680`, OAI sale |
+| 6 | **PC de laboratorio**, 5 MHz, PLMN 999/70 de la SIM | OAI estable los 300 s; S1 Setup a los 3 s y el MME marca el eNB como NB-IoT; el módem no encuentra la celda (`+CEREG: 2,2`: no llega a sincronizar). Se corrigió un error del MIB-NB de OAI, pero ese error afecta después de la sincronización, así que probablemente no es la causa |
 
 Una captura **solo de recepción** a 7,68 MS/s durante 10 s no perdió ninguna muestra: el enlace con el X300 funciona. El fallo está en que OAI entrega tarde las muestras de transmisión desde la primera subtrama, en todas las configuraciones. El módem, con la radio encendida durante las sesiones, no llegó a ver la celda (`+CPSI: NO SERVICE`).
 

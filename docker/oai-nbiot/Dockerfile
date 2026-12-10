@@ -35,6 +35,14 @@ RUN python3 /tmp/patch-s1ap.py \
     && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \
     && tail -n 2 /tmp/make.log && ls -l lte-softmodem && rm -f /tmp/patch-s1ap.py /tmp/make.log
 
+# CORRECCION de OAI: el MIB-NB anunciaba eutra-CRS-SequenceInfo = 8 (fijo, con un TODO), que no corresponde al PRB 22
+# donde la capa fisica pone el ancla NB-IoT. Se calcula segun TS 36.213 Tabla 16.0-1 (25 PRB -> 26). Capa aparte para
+# no recompilar OAI entero. Ver docs/arquitectura/modificaciones-oai-open5gs.md.
+COPY patch-nbiot-mib.py /tmp/patch-nbiot-mib.py
+RUN python3 /tmp/patch-nbiot-mib.py \
+    && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \
+    && tail -n 2 /tmp/make.log && ls -l lte-softmodem && rm -f /tmp/patch-nbiot-mib.py /tmp/make.log
+
 COPY entrypoint.sh /usr/local/bin/nb-oai-entrypoint
 RUN chmod +x /usr/local/bin/nb-oai-entrypoint
 ENTRYPOINT ["nb-oai-entrypoint"]
