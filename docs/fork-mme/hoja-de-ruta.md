@@ -39,7 +39,7 @@ Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2),
 - **Factibilidad:** alta. Horas.
 
 ### A2. Regla NB-S1: no abrir bearers dedicados
-- **Especificación [Leído]:** «In NB-S1 mode the network shall not initiate the activation of dedicated bearers» (línea 6065, repetido en 6335).
+- **Especificación [Leído]:** «In NB-S1 mode the network shall not initiate the activation of dedicated bearers» (§5.5.1.1, línea 6065; repetido en §5.5.1.2.4, línea 6335).
 - **Estado [Leído]:** `mme_s11_handle_create_bearer_request()` (`mme-s11-handler.c:891`) acepta la petición sin mirar el tipo de acceso. Existe la causa GTP `OGS_GTP2_CAUSE_DENIED_IN_RAT` (82, `lib/gtp/v2/types.h:133`).
 - **Cambio:** si el UE es NB-IoT, contestar el Create Bearer Request con la causa 82, sin enviar nada al UE.
 - **Prueba:** hace falta que el PCRF pida un bearer dedicado (regla de PCC en la suscripción o petición Rx). El banco no lo hace aún: es la parte cara.
