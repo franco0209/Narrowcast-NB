@@ -1,6 +1,6 @@
 # R5 — PSM: negociar T3324 y T3412 extendido
 
-**Estado: IMPLEMENTADO para Attach y probado. TAU escrito pero sin probar.**
+**Estado: IMPLEMENTADO y probado en Attach y en TAU. El timer de alcanzabilidad también se midió.**
 Commit: `255d8ef` (`mme: [R5] negotiate PSM (T3324 and extended T3412) in Attach and TAU`), 6 archivos, +147 −2.
 
 > Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
@@ -31,17 +31,24 @@ Los IEs existían en la biblioteca (`lib/nas/eps/message.h:208-210, 301-303, 505
 ## Por qué se tocó el timer de alcanzabilidad
 Con T3412 extendido de 1 h, el MME seguiría usando `t3412 + 240 s` (~13 min) y desregistraría al UE mientras duerme [Leído, `emm-sm.c:210-217`].
 
-## Pruebas (ejecutadas contra el MME real, 5 ejecuciones por configuración)
-| Configuración | TC-06 (regresión) | TC-02 (PSM) | TC-07 (apagado = upstream) |
+## Pruebas (ejecutadas contra el MME real, 5 ejecuciones por configuración, mismos resultados en las 5)
+| Caso | Upstream | Fork, PSM apagado | Fork, PSM activado |
 |---|---|---|---|
-| Upstream | PASS | FAIL esperado (brecha) | — |
-| Fork, PSM apagado | PASS | FAIL esperado | PASS (Attach Accept idéntico, campos variables enmascarados) |
-| Fork, PSM activado | PASS | **PASS**: T3324 = 60 s y T3412 ext = 1 h | — |
+| TC-06 Attach LTE mínimo (regresión) | PASS | PASS | PASS |
+| TC-02 Attach pidiendo PSM | FAIL esperado (brecha) | FAIL esperado | **PASS**: T3324 = 60 s y T3412 ext = 1 h (los pedidos) |
+| TC-03r TAU sin PSM (regresión) | PASS | PASS | PASS |
+| TC-03 TAU pidiendo PSM | FAIL esperado (brecha) | FAIL esperado | **PASS**: mismos valores en el TAU Accept |
+| TC-07 Attach Accept idéntico a upstream | — | PASS | — |
+| TC-07t TAU Accept idéntico a upstream | — | PASS | — |
+| TC-05t timer de alcanzabilidad (lento, ~4 min) | no ejecutado | no aplica | **PASS**: expiró a **242,1 s** con T3412 ext = 2 s (esperado 2 + 240 = 242 s) |
 
-Cada resultado guarda el hash del binario del MME en ejecución, y el banco se niega a correr como "upstream" si no es el de la imagen.
+- En TC-07 y TC-07t se enmascaran los campos que cambian en cada corrida (M-TMSI y la IP del UE).
+- TC-05t: el UE libera su contexto (pasa a inactivo) y se mide hasta el mensaje `Mobile Reachable timer expired` del log del MME. Con la configuración original (T3412 = 540 s) el timer sería de 780 s; ese valor se **calculó** de la configuración y no se midió en upstream.
+- Cada resultado guarda el hash del binario del MME en ejecución, y el banco se niega a correr como "upstream" si no es el de la imagen.
 
 ## Sin verificar
-- **TAU**: el código está escrito, pero el banco no tiene TAU (TC-03 no existe). No afirmar R5 para TAU.
-- **Timer de alcanzabilidad**: solo compilado; no se observó su expiración (tardaría más de 1 h).
+- **La expiración se midió solo para T3412 extendido = 2 s**, no para 1 h (el valor de la prueba de Attach y TAU). Lo que se demuestra es que el timer usa el periodo negociado, no que 1 h funcione por separado.
+- **Implicit detach**: no se esperó al segundo timer (otros ~242 s); solo se observó la expiración del primero.
 - **T3324 se concede pero no se aplica**: el MME sigue paginando a un UE en PSM (R6).
+- El TAU se probó con el UE conectado tras el Attach (no con un TAU periódico desde inactivo ni con cambio de TA real).
 - El UE emulado es LTE con los IEs de PSM, no un UE NB-S1; no hay módulo real; sin captura de paquetes.

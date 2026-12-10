@@ -12,7 +12,7 @@ Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo 
 | R2 | RAT type NB-IoT en S6a, S11 y Gn | No implementado | [R2](R2-rat-type.md) |
 | R3 | Timers NAS +240 s (EMM) / +180 s (ESM) en NB-S1 | No implementado | [R3](R3-timers-nbs1.md) |
 | R4 | EPS network feature support | No implementado (hallazgo medido) | [R4](R4-network-feature-support.md) |
-| **R5** | **PSM: T3324 y T3412 extendido** | **Implementado (Attach probado; TAU sin probar)** | [R5](R5-psm.md) |
+| **R5** | **PSM: T3324 y T3412 extendido** | **Implementado y probado (Attach, TAU y timer de alcanzabilidad)** | [R5](R5-psm.md) |
 | R6 | UE en PSM: sin paging | No implementado | [R6](R6-ue-psm-sin-paging.md) |
 | R7 | eDRX por NAS | No implementado | [R7](R7-edrx.md) |
 | R8 | Respetar "NB-IoT no permitido" (candidato) | No implementado | [R8](R8-acceso-nbiot-prohibido.md) |
@@ -23,7 +23,7 @@ Dentro: negociación NAS en el MME (marca de eNB, RAT type, timers, PSM, eDRX). 
 ## Cómo se comprueba cada requisito
 Con un emulador de eNB y UE hecho con pycrate que codifica S1AP y NAS desde el ASN.1 y ejecuta los mismos casos contra el Open5GS original y contra el fork. Cada caso esperado como fallo en el original se marca como fallo estricto: si upstream empezara a pasarlo, la prueba avisa. Si un caso falla por el banco y no por el MME, se distingue (no cuenta como brecha).
 
-Hoy existen **TC-02** (PSM), **TC-06** (regresión) y **TC-07** (con PSM apagado, el Attach Accept es idéntico al original). El resto de casos están diseñados y sin escribir. El banco aún no está en este repositorio.
+Hoy existen **TC-02** y **TC-03** (PSM en Attach y TAU), **TC-06** y **TC-03r** (regresión), **TC-07** y **TC-07t** (con PSM apagado, el Accept es idéntico al original) y **TC-05t** (timer de alcanzabilidad). El resto de casos están diseñados y sin escribir. El banco aún no está en este repositorio.
 
 ## Límites generales
 - Todo se ha probado con un UE emulado por software contra el MME real: **no hay módulo NB-IoT real** y no se ha capturado tráfico con `tcpdump`/`tshark`.
