@@ -12,6 +12,7 @@ La documentación está organizada **por lo que quieres hacer**, y cada tema viv
 | Poner el sistema en marcha y resolver problemas | [`operacion/puesta-en-marcha.md`](operacion/puesta-en-marcha.md) |
 | Probar toda la red **sin hardware** | [`laboratorio/implementacion.md`](laboratorio/implementacion.md) |
 | Saber qué está hecho, qué falta y qué está verificado | [`proyecto/estado.md`](proyecto/estado.md) |
+| Ver qué requisitos NB-IoT se han añadido al MME de Open5GS (fork), uno por uno | [`fork-mme/README.md`](fork-mme/README.md) |
 | Respuestas breves a las dudas más repetidas | [`operacion/preguntas-frecuentes.md`](operacion/preguntas-frecuentes.md) |
 
 ## Estructura
@@ -39,6 +40,7 @@ docs/
 │   ├── implementacion.md              diseño, construcción, problemas, verificación y referencia de código
 │   ├── radio-nbiot.md                 radio de la celda (banda, PRB, NPRACH, paging) y su modelo de consecuencias
 │   └── pruebas-oai.md                 resultados de probar OAI con radio falsa
+├── fork-mme/                          requisitos NB-IoT del fork del MME de Open5GS, uno por documento (R1–R8) y su estado
 ├── proyecto/
 │   ├── plan.md                        plan original (fases, riesgos, compras)
 │   └── estado.md                      estado por fases, lo que falta y tabla de verificación
