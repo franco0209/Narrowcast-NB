@@ -13,7 +13,7 @@ Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qu
 | eNB OAI en el aire de forma estable | **Sí en la PC de laboratorio** (sesión 6: 300 s, 75 muestras tardías). En la laptop de pruebas (ThinkPad T470p, 4 CPU, Ethernet 1 GbE) OAI aborta a los pocos segundos |
 | **El módulo encuentra la celda** | **Pendiente**: en la sesión 6 se quedó buscando (`+CEREG: 2,2`, `NO SERVICE`). Se corrigió el MIB-NB de OAI ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)); el sospechoso principal es la generación de NPSS/NSSS en OAI |
 
-Seis sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
+Ocho sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
 
 | Sesión | Cambio | Resultado |
 |---|---|---|
@@ -23,6 +23,14 @@ Seis sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registrad
 | 4 | **5 MHz** (`n_rb_dl: 25`) | `got 1560 of 7680`, OAI sale |
 | 5 | 5 MHz y estados de reposo C1-C10 desactivados | `got 644 of 7680`, OAI sale |
 | 6 | **PC de laboratorio**, 5 MHz, PLMN 999/70 de la SIM | OAI estable los 300 s; S1 Setup a los 3 s y el MME marca el eNB como NB-IoT; el módem no encuentra la celda (`+CEREG: 2,2`: no llega a sincronizar). Se corrigió un error del MIB-NB de OAI, pero ese error afecta después de la sincronización, así que probablemente no es la causa |
+| 7 | Imagen con el MIB-NB corregido | OAI sale a los 9 s (1438 muestras tardías, `got 3332 of 7680`); el módem no llegó a sondearse |
+| 8 | Repetición | OAI aguanta 170 s y sale con el mismo error; el módem queda en `+CEREG: 2,0` y `CSQ 99` (no mide señal) |
+
+Comprobado en el código de OAI tras la sesión 8:
+- la secuencia NPSS (`primary_synch_NB_IoT.h`) coincide con la Zadoff-Chu de raíz 5 y el código de cobertura de TS 36.211;
+- se coloca en la subtrama 5, símbolos 3 a 13, PRB 22.
+
+La siguiente comprobación es medir si de verdad sale señal por la antena del USRP y a qué frecuencia: se espera un bloque de unos 180 kHz alrededor de 931,8075 MHz.
 
 Una captura **solo de recepción** a 7,68 MS/s durante 10 s no perdió ninguna muestra: el enlace con el X300 funciona. El fallo está en que OAI entrega tarde las muestras de transmisión desde la primera subtrama, en todas las configuraciones. El módem, con la radio encendida durante las sesiones, no llegó a ver la celda (`+CPSI: NO SERVICE`).
 
