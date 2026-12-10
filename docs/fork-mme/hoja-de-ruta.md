@@ -19,9 +19,9 @@ El fork cambió el comportamiento de fondo: antes Open5GS trataba a todo disposi
 | R3 timers NB-S1 | Medido en T3460, T3450, T3470 y T3489 (A3) | T3422 sin medir: requiere MongoDB como replica set |
 | R4 funciones anunciadas | Opción apagada por defecto | Si un módulo real la necesita: sin verificar |
 | R5 PSM | Completo | — |
-| R6 sin paging en PSM | Completo | Reacción del SGW a la causa 90 sin verificar |
-| R7 eDRX | Solo negociación | El ciclo no se aplica al paging |
-| R8 «NB-IoT no permitido» | Completo (Attach y TAU, tras A1) | Causa EMM sin contrastar (A6) |
+| R6 sin paging en PSM | Completo; despertar por TAU y Service Request y decihoras medidos (A5) | Reacción del SGW a la causa 90 sin verificar |
+| R7 eDRX | Solo negociación | El ciclo no se aplica al paging (fuera de alcance, A7) |
+| R8 «NB-IoT no permitido» | Completo (Attach y TAU, tras A1); causa 13 conforme (A6) | — |
 | R9 sin bearers dedicados | Completo (A2) | Formato del rechazo hacia el SMF mejorable |
 
 **Hallazgo principal de la especificación:** «The support of control plane CIoT EPS optimization is **mandatory for the network in NB-S1 mode**» (§5.3.15, línea 4874) y «A UE in NB-S1 mode **always** indicates support for control plane CIoT EPS optimization» (línea 4856). Sin CP-CIoT el fork **mejora** a Open5GS pero **no es todavía una red NB-S1 conforme**. Esto debe decirse así en el paper.
@@ -61,24 +61,24 @@ Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2),
 - **Riesgo [Sin verificar]:** no se comprobó cómo reacciona el PCRF de Open5GS a RAT-Type 1005.
 - **Factibilidad:** media. Uno o dos días con captura de Gx.
 
-### A5. R6: completar
+### A5. R6: completar — HECHO
 - Probar que el UE vuelve a ser alcanzable tras un TAU o un Service Request después de estar en PSM.
 - Probar T3324 en unidades de decihora.
 - **Factibilidad:** alta. Horas.
 
-### A6. R8: contrastar la causa EMM
+### A6. R8: contrastar la causa EMM — HECHO (la causa 13 es conforme)
 - Hoy se usa la causa 13, la que Open5GS asigna a `RAT_NOT_ALLOWED`. Hay que leer TS 29.272 Anexo A y TS 24.301 §5.5.1.2.5 para confirmar si debería ser otra (p. ej. 15). Requiere conseguir el PDF de TS 29.272.
 - **Factibilidad:** alta. Horas.
 
-### A7. R7: aplicar eDRX al paging
+### A7. R7: aplicar eDRX al paging — DECIDIDO: fuera de alcance
 - Requiere el IE *Paging eDRX Information* de S1AP Release 13. El eNB de OAI usa S1AP R10.5 y no lo entendería.
 - Alternativa en el núcleo: retener el paging hasta la ventana de paging negociada. Sin una radio que respete eDRX, no se podría medir el beneficio.
 - **Factibilidad:** baja en este laboratorio. Recomendación: documentarlo como fuera de alcance y no implementarlo.
 
-### A8. Reproducibilidad y calidad
-- **Publicar el banco de pruebas** (`nbtest/`, `tests/`): hoy no está en ningún repositorio. Sin él, el paper no es reproducible. Hay que decidir el repositorio y la licencia (pycrate es LGPL-2.1).
-- **Carrera de re-Attach inmediato:** un Attach del mismo IMSI mientras el MME aún borra la sesión anterior terminó en un timeout GTP de 7 s. Se observó con el fork; falta comprobar si pasa igual en v2.7.5 y, si es así, reportarlo a Open5GS.
-- **Proponer el cambio del SMF a Open5GS:** sin él, un despliegue con el SMF original rechaza el RAT 8 (`Unknown RAT Type [8]`, medido).
+### A8. Reproducibilidad y calidad — HECHO salvo publicar el banco (pendiente de decidir dónde)
+- **Publicar el banco de pruebas** (`nbtest/`, `tests/`): hoy no está en ningún repositorio. Sin él, el paper no es reproducible. Ya no tiene rutas fijas de esta máquina (`NARROWCAST_DIR`, `EVID_ROOT`, `UE_FILE`) y las claves de prueba viven en `.secrets/`, que no se publica. **Pendiente: decidir repositorio y licencia** (pycrate, una dependencia, es LGPL-2.1).
+- **Carrera de re-Attach inmediato:** **reproducida en el Open5GS v2.7.5 original, 10 de 10** (`evidencia/t10-upstream/reattach_upstream.json`): no la introduce el fork. Borrador de issue para Open5GS en `evidencia/t10-upstream/borrador-issue-reattach.md` (no publicado).
+- **Proponer el cambio del SMF a Open5GS:** borrador de issue en `evidencia/t10-upstream/borrador-issue-smf-rat8.md` (no publicado; abrirlo es decisión del titular).
 
 **Estimación de la fase A completa:** unos 4–7 días de trabajo, sin hardware.
 

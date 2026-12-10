@@ -42,6 +42,9 @@ Al añadir TC-09 aparecieron fallos intermitentes (5 de 15 ejecuciones) en tests
 
 Queda sin investigar si el MME original debería soportar mejor un re-Attach inmediato del mismo IMSI mientras se borra la sesión anterior; no se tocó.
 
+## Decisión (fase A7): no aplicar eDRX al paging en este laboratorio
+Aplicar eDRX al paging exige enviar al eNB el IE *Paging eDRX Information* de S1AP Release 13, y el eNB de OAI del laboratorio usa S1AP Release 10.5: no lo entendería. La alternativa de retener el paging en el núcleo hasta la ventana negociada no tendría efecto medible sin una radio que respete eDRX. **Se deja fuera de alcance a propósito**; R7 queda como negociación NAS, que es lo que un módulo real comprueba en el Attach/TAU.
+
 ## Sin verificar
 - **El ciclo eDRX no se aplica**: el MME guarda y devuelve el valor, pero el paging hacia el eNB sigue usando el DRX normal (fuera de alcance de R7).
 - No se valida el valor: se devuelve el pedido sin acotarlo a lo que la red soporta, ni se comprueba la ventana de paging (PTW) frente a la especificación.

@@ -47,7 +47,12 @@ Abonado de prueba **001010000020002** (clon del normal, con `access_restriction_
 Nota del banco: para este caso el emulador admite un salto de hasta 3 en el número de secuencia NAS de bajada (un *EMM Information* que no contaba). El MAC se sigue verificando con el contador resultante.
 
 ## Sin verificar
-- **La causa EMM 13** («Roaming not allowed in this tracking area») es la que Open5GS ya usa para `RAT_NOT_ALLOWED` (`mme-s6a-handler.c`). **No comprobé** que sea la que pide la especificación para este caso (TS 29.272 Anexo A / TS 24.301 5.5.1.2.5); podría ser otra (p. ej. la 15). [Inferencia]
+- **Causa EMM 13: confirmada como conforme (fase A6).** TS 29.272 v13.12.0 (descargado de ETSI, `evidencia/t9-ts29272/`):
+  - La tabla A.2 («condición detectada», que es este caso: el HSS contesta bien pero la suscripción trae la restricción) no tiene una fila propia para restricciones de acceso por RAT.
+  - La regla más cercana, la tabla A.1 para `DIAMETER_ERROR_RAT_NOT_ALLOWED`, admite **#15, #13 o #12**, «depending on operator's choice» (NOTA 1).
+  - TS 24.301 no fija una causa para restricciones de acceso fuera de las emergencias (líneas 6298-6302 y 9106).
+  - Se mantiene la 13, que es la que Open5GS ya usa para ese error. Un operador podría preferir la 15 («No suitable cells in tracking area»), que hace que el UE busque otra área.
+  - TS 29.272 (línea 2034) pide al MME **reemplazar** la restricción guardada al recibir una nueva; la corrección A1 lo hace así.
 - El TAU que sí pasa por el HSS (tras un Security Mode) usa el mismo camino que el Attach, pero no se midió aparte.
 - El abonado restringido es un registro de prueba en la base de datos del lab; el WebUI de Open5GS puede no ofrecer ese campo.
 - UE emulado, no un módulo real.

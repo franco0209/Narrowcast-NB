@@ -35,8 +35,16 @@ Con el UE en ECM-IDLE, una *Downlink Data Notification* **siempre** paginaba: no
 
 El dato de bajada es un `ping` real desde el PGW-U hacia la IP del UE; el paging se detecta como mensaje `Paging` recibido por el eNB emulado. Cada resultado guarda el hash del binario del MME en ejecución. Patch: `evidencia/t7-fork/patches/0002-…`.
 
+## Ampliación (fase A5): despertar y unidades de T3324
+Sin cambios en el código del fork: solo pruebas nuevas (el banco aprendió a enviar Service Request con MAC corto y a incluir el S-TMSI en el `InitialUEMessage`, como hace un eNB real).
+| Caso (fork con PSM activo) | Resultado |
+|---|---|
+| **TC-05w-tau**: T3324 = 2 s; tras 4 s inactivo (inalcanzable) el UE despierta en otro eNB con un TAU que pide T3324 = 1 min; vuelve a reposo; dato de bajada inmediato | **PASS**: hay paging |
+| **TC-05w-sr**: igual, pero despierta con un **Service Request** (sin renegociar PSM) | **PASS**: hay paging. Como el UE ya llevaba más de 2 s inactivo antes de despertar, esto demuestra que el conteo de T3324 se reinicia al volver a reposo |
+| **TC-05h**: T3324 = 1 decihora (`0x41`); dato de bajada a los 5 s | **PASS**: concedido `0x41` y hay paging (la unidad no se interpreta como segundos) |
+| **TC-05hs** (lenta, ~6 min): mismo T3324; dato de bajada a los 365 s | **PASS**: sin paging y `no paging` en el log del MME |
+
 ## Sin verificar
 - **Un fallo no explicado**: en una tanda de 3 ejecuciones del fork falló una vez un caso (no se guardó cuál); no se reprodujo en 18 ejecuciones siguientes. Sospeché una carrera del banco al leer la IP del UE desde el log del SMF y la corregí (espera a una sesión nueva); después, 10 + 5 ejecuciones sin fallos. La causa **no está confirmada**.
 - La reacción del SGW a la causa 90 y qué pasa con el dato en búfer: no se midió (solo se ve que el MME no pagina).
-- El UE vuelve a ser alcanzable al hacer TAU o Service Request: solo se probó la conexión nueva tras Attach. [Sin verificar]
-- T3324 en unidades distintas de 2 s y 1 min (decihora) no se probó. El UE sigue siendo un UE LTE emulado, sin módulo real.
+- El UE sigue siendo un UE LTE emulado, sin módulo real.
