@@ -23,7 +23,7 @@ Las constantes NB-IoT **ya existen** en `lib/`: `OGS_DIAM_S6A_RAT_TYPE_EUTRAN_NB
 Nada todavía.
 
 ## Cambio previsto
-Elegir la constante según `enb->nbiot` (depende de R1) en esos tres puntos.
+Elegir la constante según `enb->nbiot` (depende de R1, ya implementado: `enb->nbiot`) en esos tres puntos.
 
 ## Pruebas
 **TC-11**: el RAT type en el ULR de S6a y en el Create Session de S11 debe ser NB-IoT si el eNB está marcado.

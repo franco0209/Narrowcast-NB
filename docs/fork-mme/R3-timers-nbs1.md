@@ -31,7 +31,7 @@ Tabla estática, sin distinguir el modo (`src/mme/mme-timer.c:26-50`) [Leído]:
 Nada todavía.
 
 ## Cambio previsto
-Sumar 240 s / 180 s a la duración al arrancar cada timer cuando el eNB del UE está marcado NB-IoT (depende de R1), sin tocar la tabla estática.
+Sumar 240 s / 180 s a la duración al arrancar cada timer cuando el eNB del UE está marcado NB-IoT (depende de R1, ya implementado: `enb->nbiot`), sin tocar la tabla estática.
 
 ## Pruebas
 **TC-04a** (EMM: primer intervalo de T3450 y T3460 = base + 240 s) y **TC-04b** (ESM: T3489 = 4 + 180 s). Son lentas (~4-5 min cada una) y van a una ejecución nocturna. Ninguna existe aún.

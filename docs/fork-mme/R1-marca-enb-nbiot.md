@@ -1,6 +1,6 @@
 # R1 — Marcar un eNB como NB-IoT
 
-**Estado: NO implementado.**
+**Estado: IMPLEMENTADO y probado.** Commit del fork: `bdae464` (`mme: [R1] mark eNBs as NB-IoT from configuration (mme.nbiot.enb_id)`), 4 archivos.
 
 > Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
 > Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
@@ -15,12 +15,30 @@ Un MME que soporta NB-S1 debe saber que el UE usa NB-S1 para aplicar reglas dist
 - Verificación del hueco: `grep -rniE "nb_iot|nbiot|NB-IoT" src/mme` → 0 resultados [Leído].
 
 ## Qué se actualizó
-Nada todavía.
+| Archivo | Cambio |
+|---|---|
+| `mme-context.h` | `mme_enb_t.nbiot` (marca por eNB) y `mme_self()->nbiot` (lista de hasta 16 eNB ID); prototipo `mme_enb_id_is_nbiot()` |
+| `mme-context.c` | Parseo de `mme.nbiot.enb_id` (lista; acepta decimal o hexadecimal, p. ej. `0x1A2B3`) y la función `mme_enb_id_is_nbiot()` |
+| `s1ap-handler.c` | Al aceptar el S1 Setup, `enb->nbiot` se rellena según el eNB ID, y se registra `eNB-S1[...] ENB_ID[n] marked NB-IoT` |
 
-## Cambio previsto
-Una lista en `mme.yaml` (por Global eNB ID o por TAC) con `nbiot: true`, y un campo `bool nbiot` en `mme_enb_t` rellenado al aceptar el S1 Setup. El bloque `time:` de `mme-context.c:2482-2496` sirve de patrón de parseo [Leído].
-Con la marca apagada, el comportamiento debe ser idéntico al original.
+```yaml
+mme:
+  nbiot:
+    enb_id:
+      - 0x1A2B3
+```
 
-## Pruebas
-- **TC-01** (eNB marcado → Attach Accept con bits correctos) y **TC-07** (eNB no marcado → respuesta idéntica a upstream). Ninguna existe aún.
-- Los casos de R2 y R3 dependen de esta marca.
+## Decisiones
+- La marca se hace por **eNB ID** (no por TAC): un TAC puede compartirse entre eNB NB-IoT y LTE.
+- Sin la clave `nbiot`, ningún eNB se marca y el comportamiento es el original.
+- **R1 por sí solo no cambia ningún mensaje**: solo guarda la marca y la registra. R2, R3, R4 y R8 la consumen.
+
+## Pruebas (MME real, 5 ejecuciones, resultados idénticos)
+- **TC-01**: con `nbiot.enb_id: [0x1A2B3]`, el eNB 107187 (0x1A2B3) queda marcado y el 107188 no; ambos completan el Attach. **PASS**.
+- Regresión completa sin cambios en las tres configuraciones: fork con PSM (8 pasan), fork con PSM apagado y upstream (las brechas esperadas siguen fallando como se espera).
+- La prueba solo ve el efecto en el **log** del MME; no hay otro efecto observable hasta R2–R4.
+
+## Sin verificar
+- Que el valor del eNB ID del log coincida con el de un eNB OAI real (se probó con el eNB emulado).
+- El límite de 16 IDs: no se probó el desbordamiento.
+- Marcar por TAC u otra regla: no implementado.
