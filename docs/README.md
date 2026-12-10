@@ -13,6 +13,7 @@ La documentación está organizada **por lo que quieres hacer**, y cada tema viv
 | Probar toda la red **sin hardware** | [`laboratorio/implementacion.md`](laboratorio/implementacion.md) |
 | Saber qué está hecho, qué falta y qué está verificado | [`proyecto/estado.md`](proyecto/estado.md) |
 | Ver qué requisitos NB-IoT se han añadido al MME de Open5GS (fork), uno por uno | [`fork-mme/README.md`](fork-mme/README.md) |
+| Reproducir las pruebas de conformidad del fork (eNB/UE emulados) | [`../conformance/README.md`](../conformance/README.md) |
 | Respuestas breves a las dudas más repetidas | [`operacion/preguntas-frecuentes.md`](operacion/preguntas-frecuentes.md) |
 
 ## Estructura

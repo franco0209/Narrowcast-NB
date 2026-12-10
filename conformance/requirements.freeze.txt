@@ -1,0 +1,10 @@
+cffi==2.1.1
+cryptography==51.0.1
+CryptoMobile @ git+https://github.com/P1sec/CryptoMobile.git@e53b92924ca8f43e8caf45b31aff5785414e3d93
+iniconfig==2.3.1
+packaging==26.4
+pluggy==1.7.0
+pycparser==3.12
+pycrate==0.8.1
+Pygments==2.21.0
+pytest==9.2.0

@@ -1,0 +1,5 @@
+# Configuración del MME con las opciones NB-IoT activas (destino TARGET=fork del banco).
+services:
+  mme:
+    volumes:
+      - ./conformance/compose/mme.fork.yaml:/etc/open5gs/mme.yaml:ro

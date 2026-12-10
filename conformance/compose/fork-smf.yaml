@@ -1,0 +1,5 @@
+# Monta el SMF del fork en el PGW-C (necesario para R2: el SMF original rechaza el RAT NB-IoT).
+services:
+  pgwc:
+    volumes:
+      - ${FORK_BUILD:?define FORK_BUILD}/src/smf/open5gs-smfd:/usr/local/bin/open5gs-smfd:ro

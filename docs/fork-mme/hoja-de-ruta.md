@@ -75,8 +75,8 @@ Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2),
 - Alternativa en el núcleo: retener el paging hasta la ventana de paging negociada. Sin una radio que respete eDRX, no se podría medir el beneficio.
 - **Factibilidad:** baja en este laboratorio. Recomendación: documentarlo como fuera de alcance y no implementarlo.
 
-### A8. Reproducibilidad y calidad — HECHO salvo publicar el banco (pendiente de decidir dónde)
-- **Publicar el banco de pruebas** (`nbtest/`, `tests/`): hoy no está en ningún repositorio. Sin él, el paper no es reproducible. Ya no tiene rutas fijas de esta máquina (`NARROWCAST_DIR`, `EVID_ROOT`, `UE_FILE`) y las claves de prueba viven en `.secrets/`, que no se publica. **Pendiente: decidir repositorio y licencia** (pycrate, una dependencia, es LGPL-2.1).
+### A8. Reproducibilidad y calidad — HECHO
+- **Publicar el banco de pruebas** (`nbtest/`, `tests/`): sin él, el paper no es reproducible. Ya no tiene rutas fijas de esta máquina (`NARROWCAST_DIR`, `EVID_ROOT`, `UE_FILE`) y las claves de prueba viven en `.secrets/`, que no se publica. **Publicado** en [`conformance/`](../../conformance/README.md) de este repositorio (MIT); las dependencias conservan sus licencias (pycrate LGPL v2.1+, CryptoMobile GPLv2+).
 - **Carrera de re-Attach inmediato:** **reproducida en el Open5GS v2.7.5 original, 10 de 10** (`evidencia/t10-upstream/reattach_upstream.json`): no la introduce el fork. Borrador de issue para Open5GS en `evidencia/t10-upstream/borrador-issue-reattach.md` (no publicado).
 - **Proponer el cambio del SMF a Open5GS:** borrador de issue en `evidencia/t10-upstream/borrador-issue-smf-rat8.md` (no publicado; abrirlo es decisión del titular).
 
@@ -137,7 +137,33 @@ CP-CIoT permite que el módulo envíe sus datos dentro de un mensaje NAS (`ESM D
 
 ---
 
-## 4. Fase C: validación con un módulo NB-IoT real (etapa 0 del plan)
+## 4. Fase D: paging en el eNB de OAI
+
+### Hallazgo [Leído]
+El eNB de OAI (`develop-nb-iot`) **no implementa el paging**, ni siquiera el normal:
+- Manejador S1AP de `Paging` vacío: `{ 0, 0, 0 }, /* Paging */` (`openair3/S1AP/s1ap_eNB_handlers.c:97`).
+- RRC: `S1AP_PAGING_IND` → `Received not yet implemented message` (`openair2/RRC/LITE/rrc_eNB.c:6121-6123`).
+- eDRX: ningún código C. El contador de hipertramas del MIB (`hyperSFN_LSB`) se emite, con un `//XXX to be set??` (`asn1_msg_NB_IoT.c:131-135`).
+
+**Consecuencia:** con OAI, un dispositivo en reposo **no recibe datos de bajada**. R6 se verificó con el eNB emulado, que sí recibe el `Paging`. Esto no invalida R6 (el MME hace lo correcto), pero limita lo que el laboratorio OAI puede demostrar. Pendiente de confirmar en ejecución con el lab OAI.
+
+### Qué haría falta
+| Pieza | Dificultad |
+|---|---|
+| D1. Manejar el mensaje S1AP `Paging` en OAI | Media |
+| D2. Generar el mensaje de radio `Paging-NB` en RRC | Media |
+| D3. Programar el paging en las *paging occasions* del UE (NPDCCH/NPDSCH, MAC/PHY) | **Alta** |
+| D4. eDRX: decodificar *NB-IoT-Paging-eDRXInformation* (S1AP R13/14; OAI usa R10.5), contador de hipertramas, *paging hyperframe* y PTW | **Alta** |
+| D5. MME: enviar el IE eDRX en el `Paging` (la biblioteca S1AP de Open5GS ya lo tiene: `S1AP_NB-IoT-Paging-eDRXInformation.h`) | Baja |
+
+### Factibilidad
+- D1 y D2 (paging hasta RRC): días. Se puede comprobar en el log de OAI con la radio falsa.
+- D3 y D4: semanas; tocan la planificación de radio de OAI, la parte más delicada y menos documentada de esa rama.
+- **Nada de esto se puede verificar de verdad sin un módulo real**: con la radio falsa solo se vería que OAI «calcula» el instante, no que el módulo despierte y lo reciba.
+
+**Recomendación:** no implementar eDRX en OAI ahora (A7 sigue fuera de alcance). Considerar D1-D3 junto con la fase C (módulo real), porque sin paging ningún dispositivo dormido recibe datos a través de OAI.
+
+## 5. Fase C: validación con un módulo NB-IoT real (etapa 0 del plan)
 
 Es lo que convierte las inferencias en hechos. Qué medir, en este orden:
 1. ¿El módulo se registra con la red tal cual (sin CP-CIoT, `S1U_Data = 0`)?
@@ -150,12 +176,12 @@ Requiere un USRP y un módulo; con radio real hay que respetar `docs/operacion/s
 
 ---
 
-## 5. Fuera de alcance (opcionales de la especificación)
+## 6. Fuera de alcance (opcionales de la especificación)
 UP-CIoT (suspender y reanudar; requiere S1AP Release 13, que OAI no tiene), EMM-REGISTERED sin PDN (`ESM DUMMY MESSAGE`, línea 4890), SMS sin attach combinado («SMS only», línea 4897), PDN no IP, SCEF/T6a.
 
-## 6. Orden recomendado
+## 7. Orden recomendado
 1. **A1** (corrige un fallo real de R8) y **A2** (regla obligatoria de NB-S1).
 2. **A3**, **A5** y **A6** (medir y contrastar).
 3. **A8**: publicar el banco, porque sin él el paper no es reproducible.
 4. **Fase B** hasta el hito 2 (prueba de concepto de subida).
-5. **Fase C** cuando haya hardware. A4 y A7 solo si el paper los necesita.
+5. **Fase C** cuando haya hardware, junto con el paging básico de OAI (**fase D**, D1-D3). eDRX en OAI (D4) solo si el paper lo necesita.

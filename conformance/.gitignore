@@ -1,0 +1,6 @@
+# Claves de los abonados de prueba (K/OPc): nunca al repositorio
+.secrets/
+# Resultados de cada ejecución (un JSON por caso)
+resultados/
+__pycache__/
+.venv/

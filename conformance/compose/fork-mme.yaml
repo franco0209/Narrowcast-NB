@@ -1,0 +1,8 @@
+# Monta el MME compilado del fork sobre el de la imagen (se combina con el compose.yaml del repo).
+# FORK_BUILD = directorio de compilación (meson) del fork open5gs-nbiot.
+#   docker compose -f compose.yaml -f conformance/compose/fork-mme.yaml up -d --no-deps --force-recreate mme
+# Volver al original: docker compose up -d --no-deps --force-recreate mme
+services:
+  mme:
+    volumes:
+      - ${FORK_BUILD:?define FORK_BUILD}/src/mme/open5gs-mmed:/usr/local/bin/open5gs-mmed:ro

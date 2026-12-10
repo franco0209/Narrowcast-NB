@@ -31,6 +31,10 @@ Open5GS añade el IE `Masked-IMEISV` (id 192, criticidad *ignore*) al mensaje cu
 
 **3. El RRC de NB-IoT solo acepta los formatos de Msg3 de «la prueba actual».** Mensajes `unknown MSG3 format for NB-IoT for current test` aparecen cuando llega un Msg3 distinto del de los autores. Es código de investigación.
 
+**4. OAI no implementa el paging: un dispositivo en reposo no recibe datos de bajada a través de este eNB** (lectura del código, 2026-12-10). En el manejador S1AP de OAI la entrada del mensaje `Paging` está vacía (`{ 0, 0, 0 }, /* Paging */`, `openair3/S1AP/s1ap_eNB_handlers.c:97`), y la capa RRC, si recibiera el aviso, solo registra `Received not yet implemented message` (`openair2/RRC/LITE/rrc_eNB.c:6121-6123`). Tampoco hay ningún código de eDRX (0 archivos C) y el contador de hipertramas del MIB tiene un `//XXX to be set??`. Consecuencia: cuando llega un dato para un dispositivo dormido, el MME pagina, pero OAI descarta el aviso. Las pruebas de paging del fork del MME (R6) pasaron con el eNB emulado, que sí recibe el `Paging`; **con OAI de por medio, el dato no llegaría**. Plan y esfuerzo: [hoja de ruta, fase D](../fork-mme/hoja-de-ruta.md#4-fase-d-paging-en-el-enb-de-oai). Pendiente de confirmar en ejecución.
+
+**5. OAI soporta una conexión solo NAS (la que usa CP-CIoT).** Con un Attach rechazado, OAI reenvió el NAS al MME, entregó al UE la respuesta NAS y cerró la conexión cuando el MME la liberó sin `InitialContextSetup`, sin caerse (n = 1; evidencia en `evidencia/t8-oai-cp/`). Detalle en la [hoja de ruta](../fork-mme/hoja-de-ruta.md), fase B.
+
 ## Lo que NO se probó
 
 - La **capa física NB-IoT**: la radio falsa no entrega señal. Eso solo lo prueba un USRP real.
