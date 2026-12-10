@@ -21,7 +21,7 @@ El HSS puede marcar a un abonado con la restricción de acceso "NB-IoT not allow
 
 - No hay opción nueva: la regla solo actúa con eNB marcados (R1), así que sin lista `nbiot` no cambia nada.
 - El HSS **ya enviaba** el AVP si la base de datos tiene `access_restriction_data` (HSS: `hss-s6a-path.c:369`); solo faltaba que el MME lo leyera.
-- Aplica a Attach y a TAU (ambos pasan por el ULA).
+- Aplica al Attach. **No aplica a un TAU con seguridad NAS vigente**: ese TAU se acepta sin consultar al HSS (`emm-sm.c:703-745`) y la restricción no se guarda en el contexto del UE. Corrección pendiente: ver [hoja de ruta, A1](hoja-de-ruta.md#a1-r8-en-el-tau-la-restricción-no-se-aplica-corrección).
 
 ## Hallazgo: abonados normales no se ven afectados
 El abonado de prueba normal tiene `access_restriction_data = 32` (`HO_TO_NON_3GPP_ACCESS_NOT_ALLOWED`); el bit de NB-IoT es `64` (`1<<6`), así que no coinciden.
@@ -36,6 +36,6 @@ Abonado de prueba **001010000020002** (clon del normal, con `access_restriction_
 
 ## Sin verificar
 - **La causa EMM 13** («Roaming not allowed in this tracking area») es la que Open5GS ya usa para `RAT_NOT_ALLOWED` (`mme-s6a-handler.c`). **No comprobé** que sea la que pide la especificación para este caso (TS 29.272 Anexo A / TS 24.301 5.5.1.2.5); podría ser otra (p. ej. la 15). [Inferencia]
-- Solo se probó el Attach; el TAU comparte el camino pero no se midió.
+- Solo se probó el Attach. **Corrección:** antes este documento decía que el TAU comparte el camino; no es así cuando la seguridad NAS sigue vigente (hallazgo de la hoja de ruta, A1).
 - El abonado restringido es un registro de prueba en la base de datos del lab; el WebUI de Open5GS puede no ofrecer ese campo.
 - UE emulado, no un módulo real.

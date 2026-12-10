@@ -15,7 +15,10 @@ Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo 
 | **R5** | **PSM: T3324 y T3412 extendido** | **Implementado y probado (Attach, TAU y timer de alcanzabilidad)** | [R5](R5-psm.md) |
 | R6 | UE en PSM: sin paging | **Implementado y probado** | [R6](R6-ue-psm-sin-paging.md) |
 | R7 | eDRX por NAS | **Implementado y probado (Attach y TAU)** | [R7](R7-edrx.md) |
-| R8 | Respetar "NB-IoT no permitido" (candidato) | **Implementado y probado (Attach)** | [R8](R8-acceso-nbiot-prohibido.md) |
+| R8 | Respetar "NB-IoT no permitido" (candidato) | **Implementado y probado (Attach); falla en TAU con seguridad vigente** | [R8](R8-acceso-nbiot-prohibido.md) |
+
+## Próximos pasos
+Qué falta, por qué y qué tan factible es (huecos del fork actual, CP-CIoT y validación con módulo real): [hoja-de-ruta.md](hoja-de-ruta.md).
 
 ## Alcance
 Dentro: negociación NAS en el MME (marca de eNB, RAT type, timers, PSM, eDRX). **Fuera:** datos por NAS (CP-CIoT completo), SCEF/T6a, IP-less y el paging eDRX en la RAN.
