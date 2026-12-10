@@ -1,6 +1,6 @@
 # R4 — EPS network feature support (qué funciones anuncia la red)
 
-**Estado: NO implementado. Parcialmente cubierto por el comportamiento original.**
+**Estado: IMPLEMENTADO como opción apagada por defecto y probado en el emulador. La decisión de si activarla es de un módulo real: SIN VERIFICAR con hardware.** Commit del fork: `mme: [R4] optionally announce S1-U data transfer to NB-IoT UEs (mme.nbiot.s1u_data)` (3 archivos).
 
 > Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork es **local**: todavía no está publicado.
 > Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
@@ -18,10 +18,32 @@ El IE "EPS network feature support" (TS 24.301 §9.9.3.12A, usado en §5.5.1.2.4
 Un módulo NB-IoT que dependa de S1-U data transfer podría rechazar una red que declara no soportarlo. Es el riesgo principal del proyecto (¿acepta un módulo real un core sin CIoT?) y solo se resuelve con hardware. [Sin verificar]
 
 ## Qué se actualizó
-Nada todavía.
+| Archivo | Cambio |
+|---|---|
+| `mme-context.h/.c` | Opción `mme.nbiot.s1u_data` (apagada por defecto) |
+| `emm-build.c` | En el Attach Accept y en el TAU Accept, si la opción está activa y el UE entró por un eNB marcado NB-IoT (R1), se activa el bit **S1-U data transfer** del IE EPS network feature support |
 
-## Cambio previsto
-Anunciar solo las funciones realmente soportadas, y decidir si `S1U_Data` debe ir a 1 (la red sí soporta datos por S1-U) o no enviarse. CP-CIoT solo si algún día se implementa (fuera de alcance). La decisión debe tomarse con la captura de un módulo real.
+```yaml
+mme:
+  nbiot:
+    s1u_data: true
+    enb_id:
+      - 0x1A2B3
+```
 
-## Pruebas
-**TC-01** (bits correctos) y **TC-08** (UE que pide CP-CIoT, la red no lo ofrece → debe aceptarse con PDN por S1-U). TC-06 ya mide el estado actual. Ninguno de los dos casos existe todavía.
+## Qué se decidió y qué no
+- **Se anuncia solo S1-U data transfer.** CP-CIoT, UP-CIoT, header compression y demás **siguen sin anunciarse**: el MME no los implementa.
+- **Solo a UE que entran por un eNB NB-IoT**: los UE LTE normales no ven ningún cambio.
+- **Apagado por defecto**, porque no se sabe qué hace un módulo real. El bit significa «la red soporta transferir datos de usuario por S1-U» (el camino normal de portadoras de Open5GS); `0` significa «no soportado» según el texto de la especificación (línea 23485 de la extracción). Parece razonable que un módulo que no use CIoT necesite ese bit en 1, pero eso es una **inferencia**, no una medición.
+
+## Pruebas (MME real; 5 ejecuciones por configuración)
+| Caso | Resultado |
+|---|---|
+| **TC-13** (fork con `s1u_data: true`): eNB NB-IoT → IE `01 0a` (bit S1-U = 1) en **Attach y TAU**; eNB no marcado → IE `01 08` (bit = 0) | **PASS** |
+| **TC-13n** (control, upstream y fork sin la opción): el bit S1-U sigue en 0 aunque el eNB sea el de NB-IoT | PASS |
+| TC-06 (regresión, medido antes): el Accept original tiene `S1U_Data = 0`, `EPCO = 1`, `IMS_VoPS = 1` | PASS |
+
+## Sin verificar (lo más importante del proyecto)
+- **No se probó con ningún módulo NB-IoT real.** No sé si un módulo que depende de S1-U data transfer rechaza la red con el bit en 0, ni si con el bit en 1 la acepta. Es el riesgo principal del proyecto y solo se resuelve con hardware (etapa 0).
+- Si un módulo exige **CP-CIoT** (datos por NAS) este requisito no lo arregla: esa función está fuera de alcance.
+- El emulador solo comprueba que el Accept lleva el bit que se configuró.
