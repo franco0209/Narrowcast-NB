@@ -21,7 +21,8 @@ El fork cambió el comportamiento de fondo: antes Open5GS trataba a todo disposi
 | R5 PSM | Completo | — |
 | R6 sin paging en PSM | Completo | Reacción del SGW a la causa 90 sin verificar |
 | R7 eDRX | Solo negociación | El ciclo no se aplica al paging |
-| R8 «NB-IoT no permitido» | Completo para Attach | **El TAU con seguridad vigente no consulta al HSS: la restricción no se aplica (hallazgo nuevo, abajo)** |
+| R8 «NB-IoT no permitido» | Completo (Attach y TAU, tras A1) | Causa EMM sin contrastar (A6) |
+| R9 sin bearers dedicados | Completo (A2) | Formato del rechazo hacia el SMF mejorable |
 
 **Hallazgo principal de la especificación:** «The support of control plane CIoT EPS optimization is **mandatory for the network in NB-S1 mode**» (§5.3.15, línea 4874) y «A UE in NB-S1 mode **always** indicates support for control plane CIoT EPS optimization» (línea 4856). Sin CP-CIoT el fork **mejora** a Open5GS pero **no es todavía una red NB-S1 conforme**. Esto debe decirse así en el paper.
 
@@ -31,14 +32,14 @@ El fork cambió el comportamiento de fondo: antes Open5GS trataba a todo disposi
 
 Orden recomendado: primero lo que corrige un comportamiento incorrecto (A1, A2), después lo que solo falta medir (A3) y al final lo que depende de terceros (A4–A8).
 
-### A1. R8 en el TAU: la restricción no se aplica (corrección)
+### A1. R8 en el TAU: la restricción no se aplica (corrección) — HECHO
 - **Hallazgo [Leído]:** en un TAU con seguridad NAS válida, el MME responde con el TAU Accept directamente (`emm-sm.c:703-745`), sin Update Location al HSS. El ULR solo se envía tras un Security Mode (`emm-sm.c:1381`). Además, `access_restriction_data` no se guarda en el contexto del UE: vive en el mensaje del ULA, que se libera.
 - **Consecuencia:** un abonado con «NB-IoT no permitido» que se registra por un eNB LTE y luego hace TAU por un eNB NB-IoT **no es rechazado**. El documento de R8 decía lo contrario y se corrigió.
 - **Cambio:** guardar la restricción en `mme_ue` al recibir el ULA y comprobarla en el TAU (TAU Reject con la misma causa) cuando el eNB es NB-IoT.
 - **Prueba:** Attach por el eNB `0x1A2B4` (LTE), después TAU por `0x1A2B3` (NB-IoT) del abonado restringido → TAU Reject. El banco ya hace Attach y TAU; falta cambiar de eNB entre ambos (dos asociaciones S1).
 - **Factibilidad:** alta. Horas.
 
-### A2. Regla NB-S1: no abrir bearers dedicados
+### A2. Regla NB-S1: no abrir bearers dedicados — HECHO (R9)
 - **Especificación [Leído]:** «In NB-S1 mode the network shall not initiate the activation of dedicated bearers» (§5.5.1.1, línea 6065; repetido en §5.5.1.2.4, línea 6335).
 - **Estado [Leído]:** `mme_s11_handle_create_bearer_request()` (`mme-s11-handler.c:891`) acepta la petición sin mirar el tipo de acceso. Existe la causa GTP `OGS_GTP2_CAUSE_DENIED_IN_RAT` (82, `lib/gtp/v2/types.h:133`).
 - **Cambio:** si el UE es NB-IoT, contestar el Create Bearer Request con la causa 82, sin enviar nada al UE.

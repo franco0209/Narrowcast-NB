@@ -1,6 +1,6 @@
 # R8 — Respetar "NB-IoT no permitido" de la suscripción (candidato)
 
-**Estado: IMPLEMENTADO y probado (Attach). Es un candidato propuesto en el diseño, no un requisito del plan original.** Commit del fork: `mme: [R8] reject NB-IoT access for subscribers with 'NB-IoT not allowed'` (3 archivos).
+**Estado: IMPLEMENTADO y probado (Attach y TAU). Es un candidato propuesto en el diseño, no un requisito del plan original.** Commit del fork: `mme: [R8] reject NB-IoT access for subscribers with 'NB-IoT not allowed'` (3 archivos).
 
 > Fork: `open5gs-nbiot`, rama `nbiot/v2.7.5` sobre Open5GS v2.7.5 (`7dfd9a39649700c24c22f1978ed7a35541a72cca`). El fork está publicado en <https://github.com/franco0209/open5gs-nbiot> (rama `main`).
 > Etiquetas: **[Leído]** visto en el código o en el PDF de la especificación · **[Medido]** visto en una prueba ejecutada · **[Inferencia]** · **[Sin verificar]**.
@@ -21,7 +21,7 @@ El HSS puede marcar a un abonado con la restricción de acceso "NB-IoT not allow
 
 - No hay opción nueva: la regla solo actúa con eNB marcados (R1), así que sin lista `nbiot` no cambia nada.
 - El HSS **ya enviaba** el AVP si la base de datos tiene `access_restriction_data` (HSS: `hss-s6a-path.c:369`); solo faltaba que el MME lo leyera.
-- Aplica al Attach. **No aplica a un TAU con seguridad NAS vigente**: ese TAU se acepta sin consultar al HSS (`emm-sm.c:703-745`) y la restricción no se guarda en el contexto del UE. Corrección pendiente: ver [hoja de ruta, A1](hoja-de-ruta.md#a1-r8-en-el-tau-la-restricción-no-se-aplica-corrección).
+- Aplica al Attach y, desde la corrección A1, también al TAU con seguridad NAS vigente (ver abajo).
 
 ## Hallazgo: abonados normales no se ven afectados
 El abonado de prueba normal tiene `access_restriction_data = 32` (`HO_TO_NON_3GPP_ACCESS_NOT_ALLOWED`); el bit de NB-IoT es `64` (`1<<6`), así que no coinciden.
@@ -34,8 +34,20 @@ Abonado de prueba **001010000020002** (clon del normal, con `access_restriction_
 | **TC-12c** (control): el mismo abonado por un eNB **no** marcado | PASS (acepta) | PASS | PASS (acepta: la restricción solo vale para NB-IoT) |
 | Regresión (R1–R7) | PASS | PASS | PASS |
 
+## Corrección A1: el TAU con seguridad vigente (commit del fork `19d86823d`)
+**Problema [Leído]:** un TAU con seguridad NAS vigente se acepta sin consultar al HSS (`emm-sm.c:703-745`), y la restricción no se guardaba en el contexto del UE. Un abonado restringido que se registraba por un eNB LTE y hacía TAU por un eNB NB-IoT **no era rechazado**. La primera versión de este documento afirmaba lo contrario.
+
+**Cambio:** `mme_ue->access_restriction_data` guarda la restricción del último ULA; una función común, `mme_s6a_nbiot_restriction_cause()`, decide la causa, y `emm-sm.c` la comprueba en el TAU (TAU Reject) antes de la rama de seguridad.
+
+| Caso (5 ejecuciones por configuración) | Upstream | Fork, sin lista `nbiot` | Fork |
+|---|---|---|---|
+| **TC-12t**: abonado restringido, Attach por `0x1A2B4` (LTE), reposo y TAU por `0x1A2B3` (NB-IoT), seguridad vigente | FAIL esperado (TAU Accept) | FAIL esperado | **PASS**: TAU Reject, causa 13 |
+| **TC-12tc** (control): abonado normal en el mismo recorrido | PASS (TAU Accept) | PASS | PASS |
+
+Nota del banco: para este caso el emulador admite un salto de hasta 3 en el número de secuencia NAS de bajada (un *EMM Information* que no contaba). El MAC se sigue verificando con el contador resultante.
+
 ## Sin verificar
 - **La causa EMM 13** («Roaming not allowed in this tracking area») es la que Open5GS ya usa para `RAT_NOT_ALLOWED` (`mme-s6a-handler.c`). **No comprobé** que sea la que pide la especificación para este caso (TS 29.272 Anexo A / TS 24.301 5.5.1.2.5); podría ser otra (p. ej. la 15). [Inferencia]
-- Solo se probó el Attach. **Corrección:** antes este documento decía que el TAU comparte el camino; no es así cuando la seguridad NAS sigue vigente (hallazgo de la hoja de ruta, A1).
+- El TAU que sí pasa por el HSS (tras un Security Mode) usa el mismo camino que el Attach, pero no se midió aparte.
 - El abonado restringido es un registro de prueba en la base de datos del lab; el WebUI de Open5GS puede no ofrecer ese campo.
 - UE emulado, no un módulo real.

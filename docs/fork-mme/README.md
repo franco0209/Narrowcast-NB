@@ -15,7 +15,8 @@ Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo 
 | **R5** | **PSM: T3324 y T3412 extendido** | **Implementado y probado (Attach, TAU y timer de alcanzabilidad)** | [R5](R5-psm.md) |
 | R6 | UE en PSM: sin paging | **Implementado y probado** | [R6](R6-ue-psm-sin-paging.md) |
 | R7 | eDRX por NAS | **Implementado y probado (Attach y TAU)** | [R7](R7-edrx.md) |
-| R8 | Respetar "NB-IoT no permitido" (candidato) | **Implementado y probado (Attach); falla en TAU con seguridad vigente** | [R8](R8-acceso-nbiot-prohibido.md) |
+| R8 | Respetar "NB-IoT no permitido" (candidato) | **Implementado y probado (Attach y TAU)** | [R8](R8-acceso-nbiot-prohibido.md) |
+| R9 | NB-S1: la red no abre bearers dedicados (añadido, obligatorio) | **Implementado y probado** | [R9](R9-sin-bearers-dedicados.md) |
 
 ## Próximos pasos
 Qué falta, por qué y qué tan factible es (huecos del fork actual, CP-CIoT y validación con módulo real): [hoja-de-ruta.md](hoja-de-ruta.md).
@@ -26,7 +27,7 @@ Dentro: negociación NAS en el MME (marca de eNB, RAT type, timers, PSM, eDRX). 
 ## Cómo se comprueba cada requisito
 Con un emulador de eNB y UE hecho con pycrate que codifica S1AP y NAS desde el ASN.1 y ejecuta los mismos casos contra el Open5GS original y contra el fork. Cada caso esperado como fallo en el original se marca como fallo estricto: si upstream empezara a pasarlo, la prueba avisa. Si un caso falla por el banco y no por el MME, se distingue (no cuenta como brecha).
 
-Hoy existen **TC-01** (marca de eNB), **TC-11** (RAT type, con captura de paquetes), **TC-04** (timers +240 s, medidos con retransmisiones), **TC-09** (eDRX en Attach y TAU), **TC-12** (abonado «NB-IoT no permitido»), **TC-13** (S1-U data transfer), **TC-02** y **TC-03** (PSM en Attach y TAU), **TC-06** y **TC-03r** (regresión), **TC-07** y **TC-07t** (con PSM apagado, el Accept es idéntico al original) **TC-05t** (timer de alcanzabilidad) y **TC-05**, **TC-05c**, **TC-05d** (sin paging con T3324 expirado y sus controles). El resto de casos están diseñados y sin escribir. El banco aún no está en este repositorio.
+Hoy existen **TC-01** (marca de eNB), **TC-11** (RAT type, con captura de paquetes), **TC-04** (timers +240 s, medidos con retransmisiones), **TC-09** (eDRX en Attach y TAU), **TC-12** (abonado «NB-IoT no permitido»), **TC-13** (S1-U data transfer), **TC-12t** (restricción en TAU), **TC-14** (sin bearers dedicados en NB-S1), **TC-02** y **TC-03** (PSM en Attach y TAU), **TC-06** y **TC-03r** (regresión), **TC-07** y **TC-07t** (con PSM apagado, el Accept es idéntico al original) **TC-05t** (timer de alcanzabilidad) y **TC-05**, **TC-05c**, **TC-05d** (sin paging con T3324 expirado y sus controles). El resto de casos están diseñados y sin escribir. El banco aún no está en este repositorio.
 
 ## Límites generales
 - Todo se ha probado con un UE emulado por software contra el MME real: **no hay módulo NB-IoT real**. Desde R2 se captura tráfico con el `tcpdump` de la imagen (solo para TC-11).
