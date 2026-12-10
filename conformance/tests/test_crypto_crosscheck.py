@@ -2,7 +2,7 @@
 funciona contra este MME. Importa el repo en solo lectura (sin escribir bytecode)."""
 import os, sys
 sys.dont_write_bytecode = True
-sys.path.insert(0, os.path.join(os.path.expanduser(os.environ.get("NARROWCAST_DIR", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))), "app"))
+sys.path.insert(0, os.path.join(os.path.expanduser(os.environ.get("NARROWCAST_DIR", os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", ".."))), "app"))
 from simlab import crypto as R
 from CryptoMobile import conv
 from CryptoMobile.CM import EIA2

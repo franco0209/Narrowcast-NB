@@ -3,7 +3,7 @@ import pytest
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 HOST = os.environ.get("MME_HOST", "10.44.0.10")
 UE_FILE = os.environ.get("UE_FILE", os.path.join(os.path.dirname(__file__), "..", ".secrets", "tc_ue.json"))
-_HERE = os.path.dirname(os.path.abspath(__file__))
+_HERE = os.path.dirname(os.path.realpath(__file__))
 EVID_ROOT = os.path.expanduser(os.environ.get("EVID_ROOT", os.path.join(_HERE, "..", "resultados")))   # un JSON por caso y destino
 LAB_DIR = os.path.expanduser(os.environ.get("NARROWCAST_DIR", os.path.join(_HERE, "..", "..")))          # raiz de Narrowcast-NB
 CFG = os.path.join(LAB_DIR, "config", "open5gs", "mme.yaml")
