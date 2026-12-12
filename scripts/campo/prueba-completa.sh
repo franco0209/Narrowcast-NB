@@ -7,10 +7,19 @@
 #   --sin-restaurar  deja el MME con la configuración de campo al terminar
 # Variables: USRP_RED=0 si el USRP es USB (B210); MPREMOTE, MODEM_PORT, USRP_ADDR (ver verificar.sh y modem.sh).
 set -uo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac
 cd "$(dirname "$0")/../.."
 NBIOT=""; ENSAYO=0; RESTAURAR=1; DESC="campo: prueba completa"
 for a in "$@"; do case "$a" in --nbiot) NBIOT=--nbiot;; --ensayo) ENSAYO=1;; --sin-restaurar) RESTAURAR=0;; *) DESC="$a";; esac; done
 paso() { echo; echo "=== $*"; }
+PLAN=${RF_PLAN:-data/rf-plan.yaml}
+pl() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" "$PLAN" 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }
+paso "Parámetros de esta ejecución"
+echo "  modo:          $([ $ENSAYO = 1 ] && echo 'ENSAYO (no emite)' || echo 'EMISIÓN REAL')   funciones NB-IoT del fork: $([ -n "$NBIOT" ] && echo sí || echo no)"
+echo "  descripción:   $DESC"
+echo "  plan RF:       $PLAN: banda $(pl band), DL $(pl dl_freq_hz) Hz, UL $(pl ul_freq_hz) Hz, ganancia TX $(pl tx_gain) dB, modo $(pl modo), $(pl n_rb_dl) PRB"
+echo "  red / límites: PLMN $(pl mcc)/$(pl mnc), duración máxima $(pl duracion_max_s) s, autorizado por: $(pl autorizado_por)"
+echo "  equipos:       USRP ${USRP_ADDR:-192.168.10.2} (red=${USRP_RED:-1}), módem ${MODEM_PORT:-/dev/ttyACM0}, imagen OAI ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}"
 restaurar() {
   [ $RESTAURAR = 1 ] || return 0
   paso "Restaurar el MME del lab (configuración normal)"

@@ -8,6 +8,7 @@
 # Requisitos: contenedor nb-enb-nbiot creado (ver docs/operacion/prueba-de-campo.md), plan RF completo.
 # Uso: scripts/campo/sesion.sh "descripción para el registro"
 set -u
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac
 cd "$(dirname "$0")/../.."
 R=$PWD; DESC=${1:-"campo"}; PORT=${MODEM_PORT:-/dev/ttyACM0}; MP=${MPREMOTE:-$(command -v mpremote || true)}
 L=$R/data/campo/sesion-$(date +%Y%m%d-%H%M%S); mkdir -p "$L"; echo "Sesión: $L"
@@ -15,9 +16,16 @@ log() { echo "$(date -u +%T) $*" | tee -a "$L/hitos.txt"; }
 docker inspect nb-enb-nbiot >/dev/null 2>&1 || { echo "ERROR: falta el contenedor nb-enb-nbiot (créalo primero)"; exit 1; }
 scripts/campo/barrido.sh > "$L/barrido.txt" 2>&1 || { cat "$L/barrido.txt"; log "ABORTADO: la portadora no está libre (o falló el barrido)"; exit 3; }
 log "barrido previo: $(head -1 "$L/barrido.txt")"
+pl() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" data/rf-plan.yaml 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }
+log "parámetros: banda $(pl band), DL $(pl dl_freq_hz) Hz, UL $(pl ul_freq_hz) Hz, ganancia TX $(pl tx_gain) dB, $(pl n_rb_dl) PRB, red $(pl mcc)/$(pl mnc), imagen ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}"
+# Contadores de la tarjeta de red hacia el USRP, antes y después: las pérdidas explican "got N of M" de OAI
+NIC=$(ip route get "${USRP_ADDR:-192.168.10.2}" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
+netstats() { [ -n "$NIC" ] && ethtool -S "$NIC" 2>/dev/null | sed -n 's/^ *\([a-z_0-9]*\): \([0-9]*\)$/\1 \2/p'; }
+netstats > "$L/red_antes.txt"; [ -n "$NIC" ] && echo "$NIC" > "$L/red_nic.txt"
 modem() { [ -n "$MP" ] && [ -e "$PORT" ] && "$MP" connect "$PORT" exec "$1" 2>&1; }
 cleanup() {
   docker stop -t 3 nb-enb-nbiot >/dev/null 2>&1; log "eNB detenido"
+  netstats > "$L/red_despues.txt"
   [ -n "${MPID:-}" ] && kill "$MPID" 2>/dev/null
   modem "import at; print(at.at('AT+CFUN=0',6000))" >> "$L/modem.log" && log "módem: radio apagada (CFUN=0)"
   docker stop -t 2 nb-cap >/dev/null 2>&1

@@ -3,6 +3,7 @@
 # (AT+CFUN=4, SIM activa y radio apagada) para leer la IMSI, y vuelve a AT+CFUN=0.
 # Uso: scripts/campo/verificar.sh       Sale con el número de comprobaciones fallidas.
 set -uo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac
 cd "$(dirname "$0")/../.."
 PLAN=${RF_PLAN:-data/rf-plan.yaml}; IMG=${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}; ADDR=${USRP_ADDR:-192.168.10.2}
 PORT=${MODEM_PORT:-/dev/ttyACM0}; MP=${MPREMOTE:-mpremote}; FAIL=0

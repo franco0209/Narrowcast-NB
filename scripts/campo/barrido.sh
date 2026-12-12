@@ -4,6 +4,7 @@
 # Uso: scripts/campo/barrido.sh            Requisitos: USRP accesible, imagen de OAI, python3 con numpy.
 # Si sale libre, márcalo en el plan (portadora_libre: sí) antes de emitir; si no, elige otra frecuencia.
 set -uo pipefail
+case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac
 cd "$(dirname "$0")/../.."
 PLAN=${RF_PLAN:-data/rf-plan.yaml}; IMG=${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}; ARGS=${USRP_ARGS:-type=x300}
 get() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" "$PLAN" 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }

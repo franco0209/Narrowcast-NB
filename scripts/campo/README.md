@@ -11,6 +11,14 @@ scripts/campo/prueba-completa.sh --nbiot --ensayo                # prepara y com
 scripts/campo/prueba-completa.sh --nbiot "descripción"           # lo mismo y además emite (sesión completa)
 ```
 
+## Qué te dicen los scripts
+- **`--help`** en cualquiera de ellos muestra su uso y variables.
+- `prueba-completa.sh` empieza con un bloque **«Parámetros de esta ejecución»** (ensayo o emisión real, banda, frecuencias, ganancia, red, duración máxima, quién autoriza, equipos e imagen de OAI).
+- `verificar.sh` da `PASS`/`FAIL` por pieza y, en cada fallo, cómo corregirlo.
+- `modem.sh info` añade una **interpretación** en lenguaje llano (SIM, radio, registro, celda y señal).
+- `sesion.sh` anota los parámetros en `hitos.txt` y guarda los contadores de la tarjeta de red hacia el USRP antes y después (`red_antes.txt`, `red_despues.txt`).
+- `analizar.sh` abre `resumen.md` con un **Veredicto**: cuánto aguantó OAI y por qué terminó, si la tarjeta de red perdió paquetes, si el MME marcó el eNB como NB-IoT, si el módem se registró o midió señal, si hubo Attach y cuál es el siguiente paso.
+
 ## Cada script
 
 | Script | Emite | Qué hace |
