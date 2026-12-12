@@ -13,7 +13,7 @@ Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qu
 | eNB OAI en el aire de forma estable | **Sí en la PC de laboratorio** (sesión 6: 300 s, 75 muestras tardías). En la laptop de pruebas (ThinkPad T470p, 4 CPU, Ethernet 1 GbE) OAI aborta a los pocos segundos |
 | **El módulo encuentra la celda** | **Pendiente**: en la sesión 6 se quedó buscando (`+CEREG: 2,2`, `NO SERVICE`). Se corrigió el MIB-NB de OAI ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)); el sospechoso principal es la generación de NPSS/NSSS en OAI |
 
-Ocho sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
+Once sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
 
 | Sesión | Cambio | Resultado |
 |---|---|---|
@@ -25,6 +25,11 @@ Ocho sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registrad
 | 6 | **PC de laboratorio**, 5 MHz, PLMN 999/70 de la SIM | OAI estable los 300 s; S1 Setup a los 3 s y el MME marca el eNB como NB-IoT; el módem no encuentra la celda (`+CEREG: 2,2`: no llega a sincronizar). Se corrigió un error del MIB-NB de OAI, pero ese error afecta después de la sincronización, así que probablemente no es la causa |
 | 7 | Imagen con el MIB-NB corregido | OAI sale a los 9 s (1438 muestras tardías, `got 3332 of 7680`); el módem no llegó a sondearse |
 | 8 | Repetición | OAI aguanta 170 s y sale con el mismo error; el módem queda en `+CEREG: 2,0` y `CSQ 99` (no mide señal) |
+| 9 | Ganancia TX 15 dB | OAI sale a los 11 s (1419 tardías) |
+| 10 | Ganancia TX 15 dB | OAI sale a los 10 s (1828 tardías) |
+| 11 | Imagen **anterior** al parche, ganancia 25 dB | OAI sale a los 84 s (4511 tardías): el parche no es la causa de las caídas; el módem sigue en `2,0`, `CSQ 99` |
+
+Conclusiones y siguientes pasos: [`conclusiones-campo.md`](conclusiones-campo.md).
 
 Comprobado en el código de OAI tras la sesión 8:
 - la secuencia NPSS (`primary_synch_NB_IoT.h`) coincide con la Zadoff-Chu de raíz 5 y el código de cobertura de TS 36.211;
@@ -36,7 +41,7 @@ Una captura **solo de recepción** a 7,68 MS/s durante 10 s no perdió ninguna m
 
 **Problemas conocidos de esta rama de OAI que afectan al campo:**
 1. **Tiempo real**: lo de arriba. Lo siguiente a probar es un PC con más núcleos y 10 GbE hacia el X300, o un USRP B210 por USB (el que usaron los autores de la rama).
-2. **Posición del canal NB-IoT fija en el código**: `eutra_CRS_SequenceInfo_r13 = 8; /// TODO` (`asn1_msg_NB_IoT.c:147`) y se usa tal cual como índice de PRB (`config_NB_IoT.c:120`). Con 10 MHz a 930 MHz eso deja el canal en unos 927,03 MHz, fuera de la rejilla de 100 kHz que busca un módulo. [Inferencia por cálculo; no medido]
+2. **Posición del canal NB-IoT fija en el código**: la capa física transmite el ancla en el PRB 22 (`RB_IoT_ID=22`). Con 25 PRB está en la rejilla; con 50 PRB no, por eso en campo solo se admiten 25. El MIB-NB anunciaba un `eutra-CRS-SequenceInfo` (8) que no correspondía a ese PRB: corregido ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)). Antes se interpretó el 8 como el PRB transmitido; era incorrecto.
 3. **Sin paging**: el manejador S1AP de `Paging` está vacío (ver [`../laboratorio/pruebas-oai.md`](../laboratorio/pruebas-oai.md), hallazgo 4).
 
 ## Atajo
