@@ -101,7 +101,7 @@ docker compose down                                  # stop, keeping data
 docker compose down -v                               # stop and DELETE the subscribers
 ```
 
-For real radio you also need a USRP, a module with a SIM and written authorisation: follow the field guide [`docs/operacion/prueba-de-campo.md`](docs/operacion/prueba-de-campo.md) (USRP X300 setup, SIM, spectrum sweep, safe transmission sessions; in Spanish) and the rules in [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md). As of 2026-12-10 the OAI NB-IoT eNB does not yet stay on air with a real USRP: the guide states what was measured and what is missing.
+To set everything up on a new machine, follow the step-by-step guide [`docs/operacion/instalacion-laptop-nueva.md`](docs/operacion/instalacion-laptop-nueva.md) (in Spanish). For real radio you also need a USRP, a module with a SIM and written authorisation: follow the field guide [`docs/operacion/prueba-de-campo.md`](docs/operacion/prueba-de-campo.md) (USRP X300 setup, SIM, spectrum sweep, safe transmission sessions; in Spanish) and the rules in [`docs/operacion/seguridad-rf.md`](docs/operacion/seguridad-rf.md). As of 2026-12-10 the OAI NB-IoT eNB does not yet stay on air with a real USRP: the guide states what was measured and what is missing.
 
 ### Conformance bench (optional)
 
