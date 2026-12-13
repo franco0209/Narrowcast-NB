@@ -56,6 +56,8 @@ export default function Nucleo() {
             })}</ul>
             <h4>Parámetros reales</h4>
             <table className="kv"><tbody>{info.cfg.map(([k, v]: string[]) => <tr key={k}><th>{k}</th><td>{v}</td></tr>)}</tbody></table>
+            {ct && (() => { const c = core.containers.find((x: any) => x.name === ct); return c?.image
+              ? <p className="muted small">Imagen <code>{c.image}</code>{c.rev ? <> · código <code>{c.rev}</code></> : " · sin revisión registrada"}</p> : null; })()}
             {ct && <><h4>Registro en vivo · {ct}</h4><pre className="log">{log}</pre></>}
           </div>
         </Card>

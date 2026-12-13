@@ -3,7 +3,7 @@ import { Diagram } from "../components/Diagram";
 import { Card, Legend, LEG_ALL, Pill } from "../components/ui";
 import { EDGES, EDGE_OBJS, ICON_OF, NODES, nodeBy } from "../data/topo";
 import { api } from "../lib";
-import { anyOnline, cmap, useStore } from "../store";
+import { anyOnline, cmap, coreCounts, useStore } from "../store";
 
 const DNODES = NODES.map((n) => ({ id: n.id, label: n.label, sub: n.sub, x: n.x, y: n.y, w: 140, h: 48, icon: ICON_OF[n.id], ext: n.id === "dev" }));
 
@@ -22,11 +22,11 @@ export default function Resumen() {
     return !!l;
   });
 
-  const total = core.containers.length, run = core.containers.filter((c: any) => c.status === "running").length;
+  const { total, run } = coreCounts({ core } as any);
   const onl = Object.entries(devices).filter(([, d]) => d.online);
   const last = onl.map(([, d]) => d.seen as number).sort().pop();
   const kpis: [any, string, string][] = [
-    [`${run}/${total || "-"}`, "contenedores activos", total && run === total ? "ok" : "warn"],
+    [`${run}/${total || "-"}`, "servicios del núcleo activos", total && run === total ? "ok" : "warn"],
     [core.subscribers.length, "suscriptores (SIM)", ""],
     [radio.running ? "EMITIENDO" : "apagada", "radiofrecuencia", radio.running ? "bad" : "ok"],
     [onl.length ? onl.map(([i]) => i).join(", ") : "ninguno", "dispositivo en línea", onl.length ? "ok" : ""],

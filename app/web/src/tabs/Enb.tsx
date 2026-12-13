@@ -31,6 +31,11 @@ export default function Enb() {
     ["Subida", p.ul_freq_hz ? (p.ul_freq_hz / 1e6).toFixed(1) + " MHz" : "—"], ["Ganancia del plan", p.tx_gain ? p.tx_gain + " dB" : "—"],
     ["Ganancia en OAI", p.tx_gain !== "" && p.tx_gain !== undefined ? p.tx_gain + " dB (sin conversión)" : "—"], ["Modo", p.modo || "—"],
     ["Duración máx.", p.duracion_max_s ? p.duracion_max_s + " s" : "—"]];
+  const exp = data?.expected || {}, created = data?.container && data.container !== "no creado";
+  const oldImage = created && exp.rev && data.rev !== exp.rev;
+  const s1Text = s1 === null || s1 === undefined ? "No se pudo leer el estado S1 del MME"
+    : s1 ? "✓ asociación S1 activa entre este eNB y el MME"
+    : data?.s1_lab ? "sin asociación S1 de este eNB (la que hay es del eNB del Laboratorio)" : "sin asociación S1 activa con el MME";
   const logRef = useRef<HTMLPreElement>(null);
   const logTxt = (data?.lines || []).join("\n") || (data?.container === "no creado" ? "El contenedor no existe: docker compose --profile radio create enb-nbiot" : "(sin registro: el eNB no ha arrancado)");
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [logTxt]);
@@ -64,9 +69,15 @@ export default function Enb() {
         <Card title="Del botón rojo a la señal">
           <ol className="tl">{START.map((s, i) => (
             <li key={s.k}><span className="n">{i + 1}</span><div><b>{s.t}</b><p className="muted small">{s.d}</p>
-              {s.live && <span className={`tag${s1 ? " ok" : ""}`}>{s1 === null || s1 === undefined ? "MME no accesible" : s1 ? "✓ el MME aceptó al eNB (visto en su registro)" : "sin S1 Setup aceptado en el registro del MME"}</span>}</div></li>))}</ol>
+              {s.live && <span className={`tag${s1 ? " ok" : ""}`}>{s1Text}</span>}</div></li>))}</ol>
         </Card>
         <div>
+          <Card title="Versión de OAI">
+            <KV rows={[["Imagen del contenedor", created ? data.image || "—" : "—"], ["Código", created ? data.rev || "sin revisión registrada" : "—"],
+              ["Verificada para campo", exp.image ? `${exp.image} (${exp.rev})` : "—"]]} />
+            {oldImage && <p className="warn-box">Este eNB no usa la versión verificada para campo. Vuelve a crearlo con
+              <code> export OAI_IMAGE=$(scripts/campo/imagen.sh --nombre)</code> y el paso de creación de <code>docs/campo.md</code>.</p>}
+          </Card>
           <Card title="Parámetros que usa el eNB"><KV rows={plan} /><p className="muted small">Salen del plan RF (módulo Radio) y se aplican al arrancar.</p></Card>
           <Card title="Registro del eNB"><pre ref={logRef} className="log">{logTxt}</pre></Card>
         </div>

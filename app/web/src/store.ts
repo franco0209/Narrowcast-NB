@@ -37,7 +37,9 @@ export async function refreshCore() {
 }
 export const cmap = (s: State = state): Record<string, string> => Object.fromEntries(s.core.containers.map((c: any) => [c.name, c.status]));
 export const anyOnline = (s: State = state) => Object.values(s.devices).some((d) => d.online);
-const HIDE = ["nb-subscriber-provisioner", "nb-enb-nbiot", "nb-enb"];
+// Fuera del recuento del núcleo: el provisionador (corre una vez), los eNB (los enciende el panel o el campo) y el OAI del
+// Laboratorio (solo corre mientras se usa el Laboratorio). Contarlos dejaba el núcleo en rojo con todo funcionando.
+const HIDE = ["nb-subscriber-provisioner", "nb-enb-nbiot", "nb-enb", "nb-oai-lab"];
 export const coreCounts = (s: State = state) => {
   const list = s.core.containers.filter((c: any) => !HIDE.includes(c.name));
   return { total: list.length, run: list.filter((c: any) => c.status === "running").length };

@@ -351,12 +351,35 @@ def device_cmd(did: str, cmd: Cmd):
 
 
 # ---------------------------------------------------------------- Núcleo
+REV_LABEL = "org.opencontainers.image.revision"
+
+
+def image_info(c) -> dict:
+    """Imagen con la que se CREÓ el contenedor (no la que tenga hoy la etiqueta) y su revisión de código."""
+    try:
+        img = c.image
+        rev = (img.labels or {}).get(REV_LABEL, "")
+        return {"image": c.attrs.get("Config", {}).get("Image") or (img.tags or [img.short_id])[0], "rev": rev[:7]}
+    except Exception:
+        return {"image": c.attrs.get("Config", {}).get("Image", ""), "rev": ""}
+
+
+def field_oai() -> dict:
+    """Versión de OAI verificada para campo: la fija scripts/campo/imagen.sh (rev=...)."""
+    try:
+        txt = (Path(CHECK_SCRIPT).parent / "campo" / "imagen.sh").read_text(encoding="utf-8")
+        rev = re.search(r"^rev=([0-9a-f]{40})", txt, re.M).group(1)
+        return {"image": f"narrowcast-nb/oai-nbiot:campo-{rev[:7]}", "rev": rev[:7]}
+    except Exception:
+        return {"image": "", "rev": ""}
+
+
 @app.get("/api/core")
 def core():
     out = {"containers": [], "subscribers": [], "error": None}
     try:
         for c in docker.from_env().containers.list(all=True, filters={"name": "nb-"}):
-            out["containers"].append({"name": c.name, "status": c.status})
+            out["containers"].append({"name": c.name, "status": c.status, **image_info(c)})
         out["containers"].sort(key=lambda x: x["name"])
     except Exception as e:
         out["error"] = f"docker: {e}"
@@ -521,24 +544,48 @@ def subs_delete(imsi: str):
 
 
 # ------------------------------------------------------------------- eNB
+# Desde qué IP llega cada eNB al MME (compose.yaml): el de radio en la red de Docker o, con compose.usrp-red.yaml,
+# desde el equipo (10.44.0.1); el del Laboratorio, 10.44.0.43.
+ENB_IPS = {"10.44.0.40": "radio", "10.44.0.1": "radio", "10.44.0.43": "lab"}
+
+
+def s1_peers(cl) -> Optional[list]:
+    """Asociaciones S1 (SCTP, puerto 36412) VIVAS en el MME, leídas del kernel: no depende de cuánto haya avanzado su
+    registro. Devuelve las IP remotas, o None si no se pudo leer."""
+    try:
+        r = cl.containers.get("nb-mme").exec_run(["cat", "/proc/net/sctp/assocs"])
+        if r.exit_code != 0:
+            return None
+    except Exception:
+        return None
+    peers = []
+    for line in r.output.decode("utf-8", "replace").splitlines()[1:]:
+        f = line.split()
+        if "<->" in f and len(f) > 11 and f[11] == "36412":
+            peers += [a.lstrip("*") for a in f[f.index("<->") + 1:] if re.fullmatch(r"\*?[\d.]+", a)][:1]
+    return peers
+
+
 @app.get("/api/enb")
 def enb_status():
-    """Estado del eNB NB-IoT: contenedor, plan RF y si el MME lo tiene registrado (S1 Setup)."""
-    out = {"container": None, "s1_accepted": None, "plan": read_plan(), "lines": []}
+    """Estado del eNB NB-IoT: contenedor, imagen frente a la verificada para campo, plan RF y asociación S1 con el MME."""
+    out = {"container": None, "s1_accepted": None, "s1_lab": None, "s1_peers": [], "plan": read_plan(), "lines": [],
+           "image": "", "rev": "", "expected": field_oai()}
     try:
         cl = docker.from_env()
         try:
             c = cl.containers.get(RADIO_CONTAINER)
             out["container"] = c.status
+            out.update(image_info(c))
             raw = c.logs(tail=25).decode("utf-8", "replace")
             out["lines"] = ANSI.sub("", raw).splitlines()[-25:]
         except docker.errors.NotFound:
             out["container"] = "no creado"
-        try:
-            mme = ANSI.sub("", cl.containers.get("nb-mme").logs(tail=400).decode("utf-8", "replace"))
-            out["s1_accepted"] = "eNB-S1 accepted" in mme
-        except Exception:
-            pass
+        peers = s1_peers(cl)
+        if peers is not None:
+            out["s1_peers"] = peers
+            out["s1_accepted"] = any(ENB_IPS.get(p) == "radio" for p in peers)
+            out["s1_lab"] = any(ENB_IPS.get(p) == "lab" for p in peers)
     except Exception as e:
         out["error"] = f"docker: {e}"
     return out

@@ -24,7 +24,7 @@ docker inspect -f '{{.Image}}' nb-enb-nbiot > "$L/imagen.txt"
 scripts/campo/barrido.sh > "$L/barrido.txt" 2>&1 || { cat "$L/barrido.txt"; log "ABORTADO: la portadora no está libre (o falló el barrido)"; exit 3; }
 log "barrido previo: $(head -1 "$L/barrido.txt")"
 pl() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" data/rf-plan.yaml 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }
-log "parámetros: banda $(pl band), DL $(pl dl_freq_hz) Hz, UL $(pl ul_freq_hz) Hz, ganancia TX $(pl tx_gain) dB, $(pl n_rb_dl) PRB, red $(pl mcc)/$(pl mnc), imagen ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}"
+log "parámetros: banda $(pl band), DL $(pl dl_freq_hz) Hz, UL $(pl ul_freq_hz) Hz, ganancia TX $(pl tx_gain) dB, $(pl n_rb_dl) PRB, red $(pl mcc)/$(pl mnc), imagen $(docker inspect -f '{{.Config.Image}}' nb-enb-nbiot 2>/dev/null || echo desconocida)"
 # Contadores de la tarjeta de red hacia el USRP, antes y después: las pérdidas explican "got N of M" de OAI
 NIC=$(ip route get "${USRP_ADDR:-192.168.10.2}" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
 netstats() {
