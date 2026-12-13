@@ -34,4 +34,4 @@ sed -e "s/@BAND@/$BAND/" -e "s/@DL_HZ@/$DL_HZ/" -e "s/@UL_OFFSET@/$UL_OFFSET/" -
     -e "s/@MCC@/$MCC/" -e "s/@MNC@/$MNC/" -e "s/@N_RB_DL@/$NRB/" \
     -e "s/@MME_IP@/${MME_IP:-10.44.0.10}/" -e "s#@ENB_IP@#${ENB_IP:-10.44.0.40}#g" "$TMPL" > "$OUT"
 echo "eNB NB-IoT: banda $BAND, DL $DL_HZ Hz, UL offset $UL_OFFSET, ganancia TX $TXG dB, PLMN $MCC/$MNC, $NRB PRB, MME ${MME_IP:-10.44.0.10}"
-exec /opt/oai/cmake_targets/lte_build_oai/build/lte-softmodem -O "$OUT" -S "$@"
+exec stdbuf -oL -e0 /opt/oai/cmake_targets/lte_build_oai/build/lte-softmodem -O "$OUT" -S "$@"

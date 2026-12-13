@@ -13,9 +13,13 @@ DL=$(get dl_freq_hz); UL=$(get ul_freq_hz); NRB=$(get n_rb_dl); NRB=${NRB:-50}
 RATE=$([ "$NRB" = 25 ] && echo 7.68e6 || echo 15.36e6)
 OUT=data/campo/barrido; mkdir -p $OUT
 for f in "$DL" "$UL"; do
-  docker run --rm --network host -v "$PWD/$OUT":/cap --entrypoint sh "$IMG" -c \
-    "/usr/lib/uhd/examples/rx_samples_to_file --args $ARGS --freq $f --rate $RATE --gain 20 --nsamps 3000000 --type short --file /cap/rx_$f.dat >/dev/null 2>&1" \
-    || { echo "ERROR: no se pudo capturar en $f Hz"; exit 1; }
+  [[ "$f" =~ ^[0-9]+$ ]] || { echo "ERROR: frecuencia no válida"; exit 1; }
+  rm -f "$OUT/rx_$f.dat" || exit 1
+  timeout 35 docker run --rm --network host -v "$PWD/$OUT":/cap \
+    --entrypoint /usr/lib/uhd/examples/rx_samples_to_file "$IMG" --args "$ARGS" --freq "$f" \
+    --rate "$RATE" --gain 20 --nsamps 3000000 --type short --file "/cap/rx_$f.dat" > "$OUT/uhd_$f.log" 2>&1 \
+    || { echo "ERROR: no se pudo capturar en $f Hz"; tail -8 "$OUT/uhd_$f.log"; exit 1; }
+  [ "$(stat -c%s "$OUT/rx_$f.dat" 2>/dev/null)" = 12000000 ] || { echo "ERROR: captura incompleta en $f Hz"; exit 1; }
 done
 python3 - "$OUT" "$DL" "$UL" "$RATE" "$NRB" <<'PY' | tee -a "$OUT/barridos.txt"
 import sys, datetime, numpy as np
@@ -23,12 +27,13 @@ out, dl, ul, fs, nrb = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), floa
 N=4096; half=(5e6 if nrb==50 else 2.5e6)
 def bloques(f0):
     x=np.fromfile(f"{out}/rx_{int(f0)}.dat",dtype=np.int16).astype(np.float32).reshape(-1,2); x=(x[:,0]+1j*x[:,1])/32768
+    if not np.any(x): sys.exit("ERROR: captura sin muestras útiles")
     x=x[len(x)//10:]; segs=x[:len(x)//N*N].reshape(-1,N)*np.hanning(N)
     psd=10*np.log10(np.mean(np.abs(np.fft.fftshift(np.fft.fft(segs,axis=1),axes=1))**2,axis=0)+1e-20)
     fr=(np.arange(N)-N/2)*fs/N; psd[np.abs(fr)<20e3]=np.median(psd); floor=np.median(psd[np.abs(fr)<=half])
     return [round(float(10*np.log10(np.mean(10**(psd[(fr>=c)&(fr<c+1e6)]/10)))-floor),1) for c in np.arange(-half,half,1e6)]
 d,u=bloques(dl),bloques(ul); ok=max(d)<6 and max(u)<6
-print(datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ"), f"DL {dl/1e6:.1f} MHz max {max(d)} dB | UL {ul/1e6:.1f} MHz max {max(u)} dB ->", "LIBRE" if ok else "OCUPADO")
+print(datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), f"DL {dl/1e6:.1f} MHz max {max(d)} dB | UL {ul/1e6:.1f} MHz max {max(u)} dB ->", "LIBRE" if ok else "OCUPADO")
 print("  DL", d); print("  UL", u)
 sys.exit(0 if ok else 3)
 PY

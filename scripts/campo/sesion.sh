@@ -11,47 +11,86 @@ set -u
 case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac
 cd "$(dirname "$0")/../.."
 R=$PWD; DESC=${1:-"campo"}; PORT=${MODEM_PORT:-/dev/ttyACM0}; MP=${MPREMOTE:-$(command -v mpremote || true)}
-L=$R/data/campo/sesion-$(date +%Y%m%d-%H%M%S); mkdir -p "$L"; echo "Sesión: $L"
+umask 077
+[[ "${RF_PLAN:-data/rf-plan.yaml}" -ef data/rf-plan.yaml ]] || { echo "Verifica data/rf-plan.yaml"; exit 1; }
+mkdir -p data/campo || exit 1
+L=$R/data/campo/sesion-$(date +%Y%m%d-%H%M%S); mkdir "$L" || exit 1; echo "Sesión: $L"
 log() { echo "$(date -u +%T) $*" | tee -a "$L/hitos.txt"; }
+informe() { scripts/campo/analizar.sh "$L" || echo "Análisis pendiente: $L"; }
+trap informe EXIT
 docker inspect nb-enb-nbiot >/dev/null 2>&1 || { echo "ERROR: falta el contenedor nb-enb-nbiot (créalo primero)"; exit 1; }
+docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' nb-enb-nbiot > "$L/revision.txt"
+docker inspect -f '{{.Image}}' nb-enb-nbiot > "$L/imagen.txt"
 scripts/campo/barrido.sh > "$L/barrido.txt" 2>&1 || { cat "$L/barrido.txt"; log "ABORTADO: la portadora no está libre (o falló el barrido)"; exit 3; }
 log "barrido previo: $(head -1 "$L/barrido.txt")"
 pl() { sed -n "s/^$1:[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}[[:space:]]*\(#.*\)\{0,1\}\$/\1/p" data/rf-plan.yaml 2>/dev/null | sed 's/[[:space:]]*$//' | head -n1; }
 log "parámetros: banda $(pl band), DL $(pl dl_freq_hz) Hz, UL $(pl ul_freq_hz) Hz, ganancia TX $(pl tx_gain) dB, $(pl n_rb_dl) PRB, red $(pl mcc)/$(pl mnc), imagen ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:local}"
 # Contadores de la tarjeta de red hacia el USRP, antes y después: las pérdidas explican "got N of M" de OAI
 NIC=$(ip route get "${USRP_ADDR:-192.168.10.2}" 2>/dev/null | sed -n 's/.* dev \([^ ]*\).*/\1/p' | head -1)
-netstats() { [ -n "$NIC" ] && ethtool -S "$NIC" 2>/dev/null | sed -n 's/^ *\([a-z_0-9]*\): \([0-9]*\)$/\1 \2/p'; }
+netstats() {
+  [ -n "$NIC" ] || return
+  for f in /sys/class/net/"$NIC"/statistics/{rx,tx}_{dropped,errors,missed_errors,fifo_errors}; do
+    [ -r "$f" ] && echo "sys_${f##*/} $(cat "$f")"
+  done
+  ethtool -S "$NIC" 2>/dev/null | sed -n 's/^ *\([a-z_0-9]*\): \([0-9]*\)$/\1 \2/p'; }
 netstats > "$L/red_antes.txt"; [ -n "$NIC" ] && echo "$NIC" > "$L/red_nic.txt"
-modem() { [ -n "$MP" ] && [ -e "$PORT" ] && "$MP" connect "$PORT" exec "$1" 2>&1; }
+modem() { [ -n "$MP" ] && [ -e "$PORT" ] && timeout 15 "$MP" connect "$PORT" exec "$1" 2>&1; }
+N0=$(( $(docker logs nb-mme 2>&1 | wc -l) + 1 ))
 cleanup() {
-  docker stop -t 3 nb-enb-nbiot >/dev/null 2>&1; log "eNB detenido"
+  local salida=$?
+  trap - EXIT
+  trap '' INT TERM HUP
+  if [ -n "${RFPID:-}" ] && kill -0 "$RFPID" 2>/dev/null; then
+    kill "$RFPID" 2>/dev/null
+  fi
+  if timeout 10 docker stop -t 3 nb-enb-nbiot >/dev/null 2>&1 &&
+     [ "$(docker inspect -f '{{.State.Running}}' nb-enb-nbiot 2>/dev/null)" = false ]; then log "eNB detenido"
+  else log "ALERTA: eNB, apagado sin confirmar"; salida=1; fi
+  for pid in "${WATCH:-}" "${LIVE:-}" "${MPID:-}"; do
+    if [ -n "$pid" ]; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
+  done
+  docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} inicio={{.State.StartedAt}} fin={{.State.FinishedAt}}' nb-enb-nbiot > "$L/contenedor.txt"
   netstats > "$L/red_despues.txt"
-  [ -n "${MPID:-}" ] && kill "$MPID" 2>/dev/null
-  modem "import at; print(at.at('AT+CFUN=0',6000))" >> "$L/modem.log" && log "módem: radio apagada (CFUN=0)"
+  if [ -n "$MP" ] && [ -e "$PORT" ] || [ -n "${MPID:-}" ]; then
+    if modem "import at; print(at.at('AT+CFUN=0',6000)); print(at.at('AT+CFUN?',2000))" > "$L/apagado.log" &&
+        grep -q '+CFUN: 0' "$L/apagado.log"; then log "módem: radio apagada (CFUN=0)"
+    else log "ALERTA: módem, apagado sin confirmar"; salida=1; fi
+  fi
   docker stop -t 2 nb-cap >/dev/null 2>&1
   docker logs nb-mme 2>&1 | tail -n +"$N0" | sed 's/\x1b\[[0-9;]*m//g' > "$L/mme.log"
+  informe
+  exit "$salida"
 }
 trap cleanup EXIT
+trap 'exit 130' INT TERM HUP
 docker rm -f nb-cap >/dev/null 2>&1
 docker run -d --rm --name nb-cap --net container:nb-mme --cap-add NET_RAW -v "$L":/out --entrypoint tcpdump \
   "${OPEN5GS_IMAGE:-narrowcast-nb/open5gs:local}" -i any -U -s0 -w /out/captura.pcap 'sctp or port 2123' >/dev/null    # S1AP, S6a (Diameter sobre SCTP) y S11 (GTP-C)
-N0=$(( $(docker logs nb-mme 2>&1 | wc -l) + 1 ))
 DUR=$(sed -n 's/^duracion_max_s:[[:space:]]*\([0-9]*\).*/\1/p' data/rf-plan.yaml | head -1); DUR=${DUR:-120}
 T0=$(date +%s); log "inicio de emisión (máximo $DUR s)"
 scripts/rf-run.sh --resultado "$DESC" -- docker start -a nb-enb-nbiot > "$L/enb.log" 2>&1 &
 RFPID=$!
+python3 scripts/campo/diagnostico.py "$L" --vivo &
+LIVE=$!
 ( while kill -0 $RFPID 2>/dev/null; do
+    if (( $(date +%s) - T0 >= 10#$DUR + 2 )); then
+      log "Límite excedido: solicitando parada del contenedor"
+      docker stop -t 1 nb-enb-nbiot >/dev/null 2>&1
+      break
+    fi
     if grep -qa "exit_fun" "$L/enb.log" 2>/dev/null; then log "OAI abortó (exit_fun): eNB detenido por el vigía"; docker stop -t 2 nb-enb-nbiot >/dev/null 2>&1; break; fi
     sleep 1; done ) &
+WATCH=$!
+S1=0
 for i in $(seq 1 150); do
-  docker logs nb-mme 2>&1 | tail -n +"$N0" | grep -q "eNB-S1 accepted" && { log "S1 Setup del eNB a los $(( $(date +%s)-T0 )) s"; break; }
+  grep -qa "s1ap_eNB_handle_s1_setup_response" "$L/enb.log" && { S1=1; log "S1 Setup del eNB a los $(( $(date +%s)-T0 )) s"; break; }
   kill -0 $RFPID 2>/dev/null || { log "el eNB terminó antes del S1 Setup"; break; }
   sleep 1
 done
-REST=$(( DUR - ($(date +%s)-T0) - 15 ))
-if [ -n "$MP" ] && [ -e "$PORT" ] && kill -0 $RFPID 2>/dev/null && [ $REST -gt 20 ]; then
-  log "módem: radio encendida, sondeo $REST s"
-  "$MP" connect "$PORT" exec "
+REST=$(( 10#$DUR - ($(date +%s)-T0) - 15 ))
+if [ "$S1" = 1 ] && [ -n "$MP" ] && [ -e "$PORT" ] && kill -0 $RFPID 2>/dev/null && [ $REST -gt 20 ]; then
+  log "módem: solicitud de encendido, sondeo $REST s"
+  PYTHONUNBUFFERED=1 "$MP" connect "$PORT" exec "
 import at, time
 print(at.at('AT+CFUN=1',8000)); time.sleep(2); print(at.at('AT+CEREG=2',2000)); print(at.at('AT+COPS=0',3000))
 t=time.ticks_ms()
@@ -61,5 +100,10 @@ while time.ticks_diff(time.ticks_ms(),t) < $REST*1000:
     time.sleep(3)
 " >> "$L/modem.log" 2>&1 &
   MPID=$!
-elif [ ! -e "$PORT" ]; then log "módem no conectado ($PORT): la sesión sigue sin él"; fi
-wait $RFPID; log "rf-run terminó con código $?"
+elif [ ! -e "$PORT" ]; then log "módem no conectado ($PORT): la sesión sigue sin él"
+else log "sin sondeo del módem (S1=$S1, margen restante=$REST s). Verificar mpremote y duración."; fi
+wait "$RFPID"; rc=$?
+log "rf-run terminó con código $rc"
+if [ "$S1" = 1 ] && [ "$rc" = 124 ] && grep -aq "Sesión cortada por límite" "$L/enb.log" &&
+   ! grep -aqE 'exit_fun|\[recv\] X300|Segmentation fault' "$L/enb.log"; then exit 0; fi
+exit 1

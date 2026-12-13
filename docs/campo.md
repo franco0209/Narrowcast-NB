@@ -95,47 +95,48 @@ docker compose --profile radio -f compose.yaml -f compose.usrp-red.yaml create e
 
 **Lleva:** autorización vigente para emitir, USRP X300 con antena, módulo con cable USB de datos y, si hay, otro receptor (RTL-SDR, HackRF o analizador). Todos los comandos van desde `~/Documentos/Narrowcast-NB`. **Si un paso no da lo esperado, no sigas:** mira §6 y anota la salida.
 
-### Paso 1. Guardar lo de las sesiones anteriores
+### Paso 1. Conservar las sesiones anteriores
+
+Trabaja en la copia habitual del laboratorio, con su `.env` y su directorio `data/`. No hace falta borrar sesiones. La carpeta de cada intento conserva sus registros privados.
+
+### Paso 2. Preparar y comprobar el eNB sin USRP
+
+El objetivo de campo es [franco0209/oai-nbiot en 4aeb77c](https://github.com/franco0209/oai-nbiot/commit/4aeb77c1146abda44e56ac7118c6a5f619d9d399). El controlador es UHD para USRP. La imagen `:local` sigue disponible.
+
+Con internet, actualiza el repositorio del laboratorio y construye una vez:
+
 ```bash
-cd ~/Documentos/Narrowcast-NB
-grep -E "^[0-9]+ " data/campo/sesion-20261210-161005/modem.log > ~/sesion6-modem.txt
-LC_ALL=C lscpu > ~/cpu.txt
+git switch main && git pull --ff-only
+scripts/campo/imagen.sh
 ```
 
-### Paso 2. Actualizar (necesita internet, no descarga nada de GitLab)
+El script reutiliza la cadena de compilación de `narrowcast-nb/oai-nbiot:local` del README. Lee el commit desde `../oai-nbiot` o lo obtiene de GitHub. Compila el eNB y UHD en un árbol limpio, comprueba el enlace del controlador y ejecuta tres pruebas. No arranca la radio.
+
+Para **llevar la imagen ya compilada** desde otro equipo Linux x86_64 compatible con AVX2, usa `docker image save "$(scripts/campo/imagen.sh --nombre)" | gzip -1 > oai-campo.tar.gz`. En el laboratorio basta con cargarla mediante `docker image load -i /ruta/oai-campo.tar.gz` y actualizar estos scripts. Si ya usaste el paquete sin conexión, omite la compilación.
+
+Comprueba los scripts y la imagen:
+
 ```bash
-git checkout main && git pull --prune
-F=/opt/oai/openair2/RRC/LITE/MESSAGES/asn1_msg_NB_IoT.c
-G=/opt/oai/openair1/PHY/LTE_TRANSPORT/dlsch_modulation_NB_IoT.c
-tiene() { docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -q "$1" "$2"; }
-if tiene BAND_NB_IoT $F && tiene Narrowcast-NB $G; then
-  echo "la imagen ya tiene los parches"
-else
-  docker tag narrowcast-nb/oai-nbiot:local narrowcast-nb/oai-nbiot:respaldo
-  docker build -t narrowcast-nb/oai-nbiot:local -f - docker/oai-nbiot <<'EOF'
-FROM narrowcast-nb/oai-nbiot:local
-COPY patch-nbiot-sib1.py patch-nbiot-nrs.py /tmp/
-RUN (grep -q BAND_NB_IoT /opt/oai/openair2/RRC/LITE/MESSAGES/asn1_msg_NB_IoT.c || python3 /tmp/patch-nbiot-sib1.py) && python3 /tmp/patch-nbiot-nrs.py && cd cmake_targets/lte_build_oai/build && make -j4 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }
-EOF
-fi
-tiene BAND_NB_IoT $F && tiene Narrowcast-NB $G && echo "PARCHES OK"
-docker compose --profile radio rm -f enb-nbiot
+python3 tests/test_campo.py
+scripts/campo/imagen.sh --verificar
+export OAI_IMAGE=$(scripts/campo/imagen.sh --nombre)
 ```
-Una vez, guarda una copia de la imagen (la rama de OAI puede desaparecer de GitLab):
-```bash
-docker save narrowcast-nb/oai-nbiot:local | gzip > ~/oai-nbiot-parcheada.tar.gz
-```
+
+Deben pasar las pruebas de diagnóstico y aparecer `SIB1-NB PASS`, `rrc.c PASS` y `x300.cpp PASS`. Si algo falla, corrígelo antes de ir a campo.
 
 ### Paso 3. Preparar la PC y el USRP
 Antena del USRP en **TX/RX de la tarjeta A**, cable al puerto 0. **Reinicia la PC** con el X300 **apagado** y no abras nada más.
 ```bash
 cd ~/Documentos/Narrowcast-NB
 export MPREMOTE=~/.venv-esp/bin/mpremote
+export OAI_IMAGE=$(scripts/campo/imagen.sh --nombre)
 sudo scripts/campo/ajustes-host.sh          # termina en "OK: equipo listo"
 docker compose up -d
-lab/oai-fakerf/tiempo-real.sh               # 5 min, sin USRP y sin emitir
+mkdir -p data/campo
+set -o pipefail
+lab/oai-fakerf/tiempo-real.sh 60 | tee "data/campo/tiempo-$(date +%Y%m%d-%H%M%S).log"
 ```
-Guarda la salida del último comando: `tx_tarde` y `rx_atraso_5ms` deberían quedar en 0; si no, hay un problema de tiempo en la PC.
+Es una comprobación corta con radio simulada. Usa 300 s si tienes tiempo. Busca `tx_tarde=0` y `rx_atraso_5ms=0` al final. Si hay retrasos, revisa la carga y los ajustes del host y repite la medida antes de interpretar cualquier caída del X300. El código 124 indica el corte por tiempo. Esta prueba no mide la tarjeta de red ni el USRP.
 
 Ahora enciende el X300 y espera 40 s:
 ```bash
@@ -157,25 +158,40 @@ Revisa `autorizado_por` (nombre y fecha de hoy) en `data/rf-plan.yaml`.
 ```bash
 sed -i 's/^tx_gain:.*/tx_gain: 0/; s/^portadora_libre:.*/portadora_libre: no/' data/rf-plan.yaml
 scripts/campo/barrido.sh                    # debe decir LIBRE
+```
+
+Detente si el barrido falla o muestra OCUPADO. Solo después de confirmar LIBRE en el barrido del día y contar con autorización vigente:
+
+```bash
 sed -i 's/^portadora_libre:.*/portadora_libre: sí/' data/rf-plan.yaml    # solo si dijo LIBRE
 scripts/campo/prueba-completa.sh --nbiot --ensayo      # "TODO LISTO", no emite
 ```
 
 ### Paso 6. Sesión (emite, 300 s)
 ```bash
-scripts/campo/prueba-completa.sh --nbiot "parche SIB1 y MIB, ganancia 0"
+scripts/campo/prueba-completa.sh --nbiot "fork 4aeb77c, ganancia 0"
 ```
 Mientras emite, con el otro receptor busca **931,8075 MHz** (§5.2) y toma una foto de la pantalla.
 
-Repite el paso 6 **tres veces** con los mismos ajustes, haya caída o no. No cambies la ganancia entre ellas: si cambias dos cosas a la vez no se sabrá cuál influyó.
+La terminal muestra la primera aparición de cada hito y los cambios de CEREG. Si el eNB termina antes del límite, el script conserva el fallo y muestra un diagnóstico. Si aparece «apagado sin confirmar», comprueba de inmediato el estado del eNB y del módem antes de continuar. No repitas una caída a ciegas.
 
-### Paso 7. Recoger todo
-```bash
-grep -aE "ERROR_CODE|got [0-9]+ from USRP" data/campo/sesion-*/enb.log | sort | uniq -c > ~/caidas.txt
-cat $(ls -d data/campo/sesion-* | tail -1)/resumen.md
-tar czf ~/campo-$(date +%F).tar.gz data/campo -C ~ caidas.txt sesion6-modem.txt cpu.txt
-```
-Trae `~/campo-<fecha>.tar.gz` y las fotos del espectro. Contiene el IMSI de la SIM: no lo publiques.
+### Paso 7. Identificar el bloqueo y pedir ayuda
+
+**Durante la preparación**, revisa los `FAIL` y el último `data/campo/previo-*.log`. Contiene datos privados. Si no se creó una sesión nueva, el diagnóstico de la anterior no corresponde a este intento.
+
+**Tras la sesión**, copia solo el contenido de `diagnostico.txt` de la carpeta que imprimió el script. Para regenerarlo localmente ejecuta `scripts/campo/analizar.sh data/campo/sesion-AAAAMMDD-HHMMSS`. Sin argumento selecciona la última sesión.
+
+| Observación | Qué revisar primero |
+|---|---|
+| RX OVERFLOW, TIMEOUT, plazo agotado o salto de tiempo | Busca la línea indicada en `enb.log`. Contrasta el número de muestras con los incrementos de la NIC y la prueba sin USRP. |
+| S1 sin confirmar | Revisa la respuesta S1 Setup y el PLMN. Aceptar SCTP por sí solo no confirma S1 Setup. |
+| Sin NPRACH observado | Contrasta CEREG y CPSI con el plan y la medición independiente. CSQ por sí solo no identifica la celda. |
+| RAR o Msg3 previsto | Comprueba las subtramas previstas y NPUSCH. Un RAR programado no confirma recepción en el módulo. |
+| Msg3 no reconocido | Revisa la PDU MAC y el rechazo de UL-CCCH. Incluso un `NPUSCH OK` puede corresponder a una PDU sin contenido válido. |
+| Msg4 programado | Busca la confirmación de RRC y el primer NAS. |
+| Attach en el MME | Distingue solicitud, rechazo y cierre. Correlaciona el abonado localmente y verifica datos aparte. |
+
+`diagnostico.json` contiene las mismas mediciones para comparar sesiones. Los contadores agregan todos los intentos. No identifican por sí solos al módulo. `resumen.md`, `s1ap.txt`, los logs completos y la captura son privados y pueden contener IMSI. Evita publicar la carpeta de la sesión.
 
 ## 4. Resultados (11 sesiones, 2026-12-10)
 
@@ -191,7 +207,7 @@ En todas, el MME marcó el eNB como NB-IoT. Las 11 anunciaron **banda 28** y un 
 ## 5. Problemas abiertos y siguientes pasos
 
 ### 5.1 OAI se cae (`got N of 7680`)
-Sin causa identificada. Hipótesis: la tarjeta Realtek RTL8168h (anillos de 256, no ampliables) o la planificación del sistema. Para comprobar la tarjeta:
+La versión de campo registra `[recv] X300` con el motivo, las muestras recibidas y pedidas, las marcas de tiempo y el código UHD. La causa física sigue pendiente. Hipótesis: la tarjeta Realtek RTL8168h (anillos de 256, no ampliables) o la planificación del sistema. Para comprobar la tarjeta:
 ```bash
 ethtool -S enp109s0 | grep -iE "drop|miss|err|fifo" > /tmp/antes.txt
 # … sesión …

@@ -1,0 +1,18 @@
+# Reuse the lab toolchain, never the previous binary or its generated ASN.1.
+FROM narrowcast-nb/oai-nbiot:local
+ARG REV
+ARG JOBS=4
+LABEL org.opencontainers.image.revision="${REV}" \
+      org.opencontainers.image.source="https://github.com/franco0209/oai-nbiot"
+WORKDIR /opt/oai
+RUN --mount=type=bind,target=/src bash -ec '\
+  cp cmake_targets/lte_build_oai/CMakeLists.txt /tmp/enb.cmake; \
+  grep -q OAI_USRP /tmp/enb.cmake; grep -q Rel14 /tmp/enb.cmake; \
+  cd /opt; rm -rf /opt/oai; mkdir oai; cd oai; \
+  tar xf /src/oai.tar; . ./oaienv; \
+  mkdir -p cmake_targets/lte_build_oai/build; cd cmake_targets/lte_build_oai/build; \
+  cp /tmp/enb.cmake ../CMakeLists.txt; \
+  (cmake .. && make -j"$JOBS" lte-softmodem oai_usrpdevif narrowcast_sib1) >/tmp/campo-build.log 2>&1 || { tail -60 /tmp/campo-build.log; exit 1; }; \
+  ln -sf liboai_usrpdevif.so liboai_device.so; \
+  test -s liboai_usrpdevif.so; test -x lte-softmodem; \
+  ./narrowcast_sib1; python3 /opt/oai/tests/narrowcast/run.py'

@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 SEG=${1:-300}
 PLAN=${PLAN:-$PWD/data/rf-plan.yaml}
+[[ "$SEG" =~ ^[1-9][0-9]*$ ]] || { echo "Duración no válida"; exit 1; }
+[ -f "$PLAN" ] || { echo "Falta el plan $PLAN"; exit 1; }
 C=nb-tiempo-real
 trap 'docker rm -f $C >/dev/null 2>&1 || true' EXIT
 docker rm -f $C >/dev/null 2>&1 || true
@@ -18,7 +20,13 @@ docker exec $C sh -c 'mkdir -p /opt/fake && gcc -shared -fPIC -O2 -o /opt/fake/l
 # Seguro: sin la radio falsa en su sitio, OAI cargaria UHD y EMITIRIA por un USRP conectado
 docker exec $C sh -c '[ "$(readlink -f /opt/oai/cmake_targets/lte_build_oai/build/liboai_device.so)" = /opt/fake/liboai_fakedev.so ]' ||
   { echo "ERROR: la radio falsa no esta instalada; no arranco OAI"; exit 1; }
-echo "Midiendo ${SEG} s (una linea cada 10 s)..."
+echo "Midiendo ${SEG} s con radio simulada. Los contadores se imprimen al final."
 docker exec $C sh -c "cd /opt/oai/cmake_targets/lte_build_oai/build; timeout $SEG stdbuf -o0 -e0 bash /start.sh > /tmp/oai.log 2>&1; echo \$? > /tmp/rc" || true
 docker exec $C sh -c 'grep -a "\[TIEMPO\]" /tmp/oai.log; echo "codigo de salida: $(cat /tmp/rc) (124 = llego al final; otro = OAI se cerro solo)"'
 docker exec $C grep -aq "\[TIEMPO\]" /tmp/oai.log || { echo "SIN MEDIDAS: la radio no arranco (¿MME caido o red mcc/mnc rechazada?)"; docker exec $C grep -a -m3 "S1AP\]\[E\]" /tmp/oai.log || true; exit 1; }
+docker exec "$C" grep -qx 124 /tmp/rc || { echo "ERROR: el eNB terminó antes del límite"; exit 1; }
+if docker exec "$C" grep -aEq 'tx_tarde=[1-9]|rx_atraso_5ms=[1-9]' /tmp/oai.log; then
+  echo "AVISO: hubo retrasos sin USRP. Revisar carga y ajustes de la PC antes de la prueba."
+else
+  echo "Sin TX tarde ni retrasos RX mayores de 5 ms en los intervalos medidos."
+fi
