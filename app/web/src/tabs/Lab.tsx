@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pill } from "../components/ui";
 import { api } from "../lib";
 import { runScenario } from "../lab/actions";
-import { labEngine, PATHS, TRACE_HIDDEN } from "../lab/engine";
+import { Cap, labEngine, PATHS, TRACE_HIDDEN } from "../lab/engine";
+import { Ladder, plane, Proof, ProofTag, verify } from "../lab/ladder";
 import CoreView from "../lab/views/CoreView";
 import Overview, { Part } from "../lab/views/Overview";
 import RANView from "../lab/views/RANView";
@@ -41,7 +42,8 @@ function JobBanner({ snap }: { snap: ReturnType<typeof labEngine.getSnapshot> })
   );
 }
 
-const NAMES: Record<string, string> = { ue: "módulo", enb: "OAI", mme: "MME", hss: "HSS", sgw: "SGW", pgw: "PGW", mosq: "broker", panel: "celular" };
+const NAMES: Record<string, string> = { ue: "módulo", enb: "OAI", mme: "MME", hss: "HSS", sgw: "SGW", pgw: "PGW", mosq: "broker", panel: "celular",
+  sgwc: "SGW-C", sgwu: "SGW-U", pgwc: "PGW-C", pgwu: "PGW-U", pcrf: "PCRF" };
 const DATA_STAGES = ["mqtt_connect", "mqtt_pub", "mqtt_rx", "ping_tx", "ping_rx"];
 /** Recorrido completo de un mensaje de datos: así se ve que pasa por OAI y por el núcleo, no solo «módulo → broker». */
 const route = (e: any) => {
@@ -53,65 +55,28 @@ const route = (e: any) => {
 };
 /** En los datos solo trabaja el plano de usuario: SGW-U y PGW-U (UPF), no SGW-C/PGW-C. */
 const UP_NAMES: Record<string, string> = { sgw: "SGW-U", pgw: "PGW-U (UPF)" };
-const DIR_UP = ["mqtt_connect", "mqtt_pub", "ping_tx"];
-const fmtB = (n: number) => (n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`);
+const LANE_ES: Record<string, string> = { ue: "nodo (UE)", enb: "OAI (eNB)", mme: "MME", hss: "HSS", sgwc: "SGW-C", sgwu: "SGW-U", pgwc: "PGW-C", pgwu: "PGW-U (UPF)", pcrf: "PCRF", mosq: "broker", panel: "celular" };
+const fmtT = (t: number) => { const d = new Date(t * 1000); return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0"); };
 
-type UpStat = { up_pkts: number; up_bytes: number; down_pkts: number; down_bytes: number };
-type UpLine = { seq: number; t: number; dir: "up" | "down"; title: string; trip: string; delta?: string };
-
-/** Registro del plano de usuario: describe cada viaje de datos (también la telemetría de cada 10 s) y lo respalda con los contadores reales del UPF. */
-function UserPlaneLog({ rows }: { rows: any[] }) {
-  const [lines, setLines] = useState<UpLine[]>([]);
-  const [tot, setTot] = useState<UpStat | null>(null);
-  const last = useRef<UpStat | null>(null), mounted = useRef(Date.now() / 1000), seen = useRef(0), timer = useRef<any>(null), pend = useRef<number[]>([]);
-  const read = () => api("/api/lab/upstats").then((r: UpStat) => r).catch(() => null);
-  useEffect(() => { read().then((r) => { if (r) { last.current = r; setTot(r); } }); }, []);
-  useEffect(() => {
-    const fresh = rows.filter((e) => e.seq > seen.current && e.t >= mounted.current - 1 && DATA_STAGES.includes(e.stage) && e.stage !== "mqtt_connect");
-    if (!rows.length) return;
-    seen.current = rows[rows.length - 1].seq;
-    if (!fresh.length) return;
-    const add: UpLine[] = fresh.map((e) => {
-      const up = DIR_UP.includes(e.stage);
-      const what = e.stage === "mqtt_pub" ? "Telemetría MQTT" : e.stage === "mqtt_rx" ? "Orden MQTT del celular" : e.stage === "ping_tx" ? "Ping (ICMP) hacia la red" : "Respuesta ICMP";
-      return { seq: e.seq, t: e.t, dir: up ? "up" : "down", title: `${what}${e.dev ? " · " + e.dev : ""}`, trip: route(e) };
-    });
-    setLines((l) => [...l, ...add].slice(-60));
-    pend.current.push(...add.map((a) => a.seq));
-    clearTimeout(timer.current);
-    // se espera un instante a que el paquete llegue al UPF y se lee el contador
-    timer.current = setTimeout(async () => {
-      const now = await read(); const prev = last.current;
-      const ids = pend.current; pend.current = [];
-      if (!now) return;
-      last.current = now; setTot(now);
-      if (!prev) return;
-      const d = { up_p: now.up_pkts - prev.up_pkts, up_b: now.up_bytes - prev.up_bytes, dn_p: now.down_pkts - prev.down_pkts, dn_b: now.down_bytes - prev.down_bytes };
-      const txt = `UPF (ogstun): ↑ ${d.up_p} paq / ${fmtB(d.up_b)} · ↓ ${d.dn_p} paq / ${fmtB(d.dn_b)}`;
-      setLines((l) => l.map((x) => (ids.includes(x.seq) ? { ...x, delta: txt } : x)));
-    }, 900);
-  }, [rows]);
-  useEffect(() => () => clearTimeout(timer.current), []);
+/** Un paquete capturado: qué es, por dónde pasó y los campos decodificados. */
+function CapDetail({ p, file }: { p: Cap; file: string | null }) {
+  const rows = Object.entries(p.info || {});
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <div className="card-h"><h2>Registro del plano de usuario (datos)</h2></div>
-      <p className="muted" style={{ marginTop: 0 }}>Los datos (MQTT, ping) viajan por GTP-U: <b>el plano de control (MME, HSS, SGW-C, PGW-C, PCRF) no interviene y por eso su registro queda vacío</b>. La prueba de que el paquete cruzó OAI y el núcleo son los contadores de la interfaz <code>ogstun</code> del PGW-U (UPF), que se leen tras cada mensaje.
-        {tot && <> Acumulado del UPF: <b>↑ {tot.up_pkts} paq / {fmtB(tot.up_bytes)}</b> · <b>↓ {tot.down_pkts} paq / {fmtB(tot.down_bytes)}</b>.</>}</p>
-      <div className="uplog">
-        {!lines.length && <div className="muted">Esperando el próximo mensaje de datos (la telemetría llega cada 10 s con el nodo registrado). Solo se registran los mensajes en vivo, no el historial.</div>}
-        {[...lines].reverse().map((l) => (
-          <div key={l.seq} className="upl">
-            <span className="muted">{fmtT(l.t)}</span> <i className="chip user">{l.dir === "up" ? "↑ subida" : "↓ bajada"}</i> <b>{l.title}</b>
-            <div className="muted">Plano de usuario (GTP-U): {l.trip}</div>
-            <div className="muted">{l.delta ?? "leyendo contadores…"}</div>
-          </div>))}
-      </div>
+    <div className="lab-detail">
+      <div><span className={`chip ${plane(p) === "user" ? "user" : ""}`}>{p.proto}</span> <b>{p.name}</b></div>
+      <table className="kv"><tbody>
+        <tr><th>Interfaz</th><td>{p.iface}{p.proto === "Uu" ? " · radio simulada (UDP entre el nodo y OAI)" : ""}</td></tr>
+        <tr><th>De → a</th><td>{LANE_ES[p.a] || p.a} → {LANE_ES[p.b] || p.b}</td></tr>
+        <tr><th>Hora</th><td>{fmtT(p.t)}</td></tr>
+        <tr><th>Trama</th><td>#{p.frame} de {file || "la captura"} · {p.len} bytes</td></tr>
+        {rows.map(([k, v]) => <tr key={k}><th>{k}</th><td>{String(v)}</td></tr>)}
+      </tbody></table>
+      <p className="muted small">Capturado en el puente de la red Docker del proyecto: este paquete cruzó de verdad de un contenedor a otro. Ábrelo en Wireshark (botón «Descargar captura») con el filtro <code>frame.number == {p.frame}</code>.</p>
     </div>
   );
 }
-const fmtT = (t: number) => { const d = new Date(t * 1000); return d.toLocaleTimeString([], { hour12: false }) + "." + String(d.getMilliseconds()).padStart(3, "0"); };
 
-function Detail({ ev }: { ev: any | null }) {
+function Detail({ ev, cap, capFile, proof }: { ev: any | null; cap: Cap | null; capFile: string | null; proof?: Proof }) {
   const [cl, setCl] = useState<string | null>(null);
   const imsi = labEngine.snap.st?.node.imsi;
   useEffect(() => {
@@ -119,14 +84,19 @@ function Detail({ ev }: { ev: any | null }) {
     if (!ev || !imsi || !ev.dev) return;
     let alive = true;
     api(`/api/lab/corelog?since=${ev.t - 2}&until=${ev.t + 4}&imsi=${imsi}`)
-      .then((r) => alive && setCl(r.lines.length ? r.lines.map((l: any) => `${l.c} ${l.text.replace(/\(\.\.\/[^)]*\)/, "")}`).join("\n") : DATA_STAGES.includes(ev.stage) ? "(vacío a propósito: este mensaje viaja por el plano de usuario (GTP-U) y el plano de control no interviene. Mira el «Registro del plano de usuario» de abajo: ahí están los contadores del UPF.)" : "(el núcleo no escribió nada sobre este IMSI en esa ventana)"))
+      .then((r) => alive && setCl(r.lines.length ? r.lines.map((l: any) => `${l.c} ${l.text.replace(/\(\.\.\/[^)]*\)/, "")}`).join("\n") : DATA_STAGES.includes(ev.stage) ? "(vacío a propósito: este mensaje viaja por el plano de usuario (GTP-U) y el plano de control no interviene. Su paso por S1-U, S5-U y SGi está en el diagrama de secuencia.)" : "(el núcleo no escribió nada sobre este IMSI en esa ventana)"))
       .catch((e) => alive && setCl("No se pudo leer el registro: " + e.message));
     return () => { alive = false; };
   }, [ev, imsi]);
-  if (!ev) return <div className="lab-detail muted">Haz clic en un mensaje de la traza para ver su contenido y lo que registró el núcleo en esos segundos.</div>;
+  if (cap) return <CapDetail p={cap} file={capFile} />;
+  if (!ev) return <div className="lab-detail muted">Haz clic en una flecha del diagrama para ver el paquete capturado, o en un paso del simulador para ver su contenido y con qué paquete de la red se comprobó.</div>;
   return (
     <div className="lab-detail">
       <div><span className="chip">{ev.proto}</span> <b>{ev.stage}</b> · {fmtT(ev.t)}</div><p>{ev.label}</p>
+      {proof && <p>{proof.state === "ok" ? <>✓ <b>Visto en la red</b>: {proof.cap!.name} ({proof.cap!.iface}, trama {proof.cap!.frame}, {Math.round((proof.cap!.t - ev.t) * 1000)} ms después del aviso del simulador). <button className="btn secondary sm" onClick={() => labEngine.selectCap(proof.cap!.seq)}>Ver el paquete</button></>
+        : proof.state === "miss" ? <span className="bad-t">✗ Se esperaba en la red: {proof.want}. No apareció.</span>
+        : proof.state === "wait" ? <span className="muted">Buscando en la red: {proof.want}…</span>
+        : <span className="muted">El testigo de red no estaba escuchando cuando ocurrió.</span>}</p>}
       <pre>{JSON.stringify(ev.detail, null, 2)}</pre>
       {imsi && ev.dev && <><div className="muted">Lo que registró el núcleo (MME, HSS, SGW-C, PGW-C, PCRF) sobre el IMSI {imsi} en ese momento:</div><div className={`cl${cl === null ? " muted" : ""}`}>{cl ?? "consultando…"}</div></>}
     </div>
@@ -138,12 +108,15 @@ export default function Lab() {
   const [part, setPart] = useState<Part | null>(() => (["ue", "ran", "core"].includes(location.hash.split("/")[1]) ? (location.hash.split("/")[1] as Part) : null));
   const [hint, setHint] = useState("Pasa el cursor sobre una acción para ver qué prueba.");
   const [hideTel, setHideTel] = useState(false);
+  const [hideKeep, setHideKeep] = useState(true);
 
   useEffect(() => {
     labEngine.active = true;
     labEngine.loadHistory(); labEngine.refresh();
+    labEngine.startCapture();                // el testigo de red escucha mientras se usa el Laboratorio
     const t = setInterval(() => labEngine.refresh(), 1000);
-    return () => { labEngine.active = false; clearInterval(t); };
+    const c = setInterval(() => labEngine.loadCaps(), 5000);
+    return () => { labEngine.active = false; clearInterval(t); clearInterval(c); };
   }, []);
   const open = (p: Part | null) => { setPart(p); history.replaceState(null, "", p ? `#lab/${p}` : "#lab"); };
 
@@ -151,19 +124,25 @@ export default function Lab() {
   const rows = snap.rows.filter((e) => !TRACE_HIDDEN.includes(e.stage) && e.stage !== "at" && !(hideTel && e.stage === "mqtt_pub")).slice(-120);
   useEffect(() => { const w = document.querySelector(".lab-trace-wrap"); if (w) w.scrollTop = w.scrollHeight; }, [rows.length]);
   const cap = snap.caption, selEv = snap.sel !== null ? snap.rows.find((r) => r.seq === snap.sel) || null : null;
+  const selCap = snap.selCap !== null ? snap.caps.find((p) => p.seq === snap.selCap) || null : null;
+  const proofs = useMemo(() => verify(snap.rows, snap.caps, snap.cap), [snap.rows, snap.caps, snap.cap]);
+  const matched = useMemo(() => new Set([...proofs.values()].filter((x) => x.cap).map((x) => x.cap!.seq)), [proofs]);
+  const pv = [...proofs.values()], nOk = pv.filter((x) => x.state === "ok").length, nMiss = pv.filter((x) => x.state === "miss").length;
+  const ci = snap.cap;
 
   return (
     <section id="lab">
       <div className="card lab-head">
         <div>
           <h2>Laboratorio · nodo de riego NB-IoT sobre una red real</h2>
-          <p className="muted">Un nodo de riego (ESP32 + módulo SIM7080G + sensores y bomba) se registra en el <b>núcleo Open5GS real</b> a través del <b>eNB real de OpenAirInterface</b>: NAS auténtico (Milenage, EIA2), RRC y S1AP de OAI y <b>datos MQTT reales por el túnel GTP-U de OAI</b>. Lo único simulado es la <b>radio</b> (Uu): no se prueba la capa física. Abre cada parte de la red para ver su interior.</p>
+          <p className="muted">Un nodo de riego (ESP32 + módulo SIM7080G + sensores y bomba) se registra en el <b>núcleo Open5GS real</b> a través del <b>eNB real de OpenAirInterface</b>: NAS auténtico (Milenage, EIA2), RRC y S1AP de OAI y <b>datos MQTT reales por el túnel GTP-U de OAI</b>. Lo único simulado es la <b>radio</b> (Uu): no se prueba la capa física. Un <b>testigo de red</b> captura cada paquete entre componentes: el mapa se ilumina con esos paquetes y cada paso del simulador se comprueba contra ellos.</p>
         </div>
         <div className="lab-pills">
           <Pill kind={snap.link ? "on" : "off"}>{snap.link ? "Simulador conectado" : "Simulador sin conexión"}</Pill>
           <Pill kind={oai ? "on" : "off"}>{oai ? (s!.oai.age < s!.oai.settle_s ? `OAI arrancando (${Math.max(0, Math.round(s!.oai.settle_s - s!.oai.age))} s)` : "OAI encendido") : "OAI apagado"}</Pill>
           <Pill kind={node?.state === "REGISTERED" ? "on" : node?.state === "REJECTED" ? "hot" : "off"}>{node?.state === "REGISTERED" ? `Nodo registrado · ${node.ip}` : node?.state === "REJECTED" ? "Registro rechazado" : "Nodo sin sesión"}</Pill>
           <Pill kind={s?.userplane.ok ? "on" : "off"}>{s?.userplane.ok ? `Datos ${s.userplane.tx}↑ ${s.userplane.rx}↓ paq.` : "Túnel no disponible"}</Pill>
+          <Pill kind={ci.running ? "on" : "hot"}>{ci.running ? `Testigo de red escuchando · ${snap.caps.length} paquetes` : "Testigo de red apagado"}</Pill>
         </div>
       </div>
       <JobBanner snap={snap} />
@@ -201,26 +180,45 @@ export default function Lab() {
           <div className="lab-caption">
             {!cap ? <span className="muted">Prepara el laboratorio y registra el nodo: cada mensaje se animará aquí.</span> : <>
               <span className={`chip ${cap.ev.ok === true ? "ok" : cap.ev.ok === false ? "bad" : ""}`}>{cap.ev.proto || "paso"}</span>{cap.ev.label}
-              {cap.inf && <small>Los saltos punteados son internos del núcleo (MME↔HSS, MME↔SGW↔PGW): el simulador no los ve, se muestran porque el procedimiento 3GPP obliga a que ocurran. Compruébalo en el registro del núcleo al pulsar el mensaje.</small>}</>}
+              {cap.inf && !ci.running && <small>Los saltos punteados son internos del núcleo (MME↔HSS, MME↔SGW↔PGW): el simulador no los ve, se muestran porque el procedimiento 3GPP obliga a que ocurran. Compruébalo en el registro del núcleo al pulsar el mensaje.</small>}</>}
           </div>
         </div>
       )}
 
+      <div className="card lab-wit">
+        <div className="card-h">
+          <div><h2>Lo que vio la red · diagrama de secuencia</h2>
+            <span className="muted small">Cada flecha es un paquete capturado en la red Docker entre dos componentes, no un dibujo del simulador.</span></div>
+          <div className="wit-tools">
+            <label className="muted"><input type="checkbox" checked={hideKeep} onChange={(e) => setHideKeep(e.target.checked)} /> ocultar mantenimiento (heartbeats, ACK)</label>
+            <label className="muted"><input type="checkbox" checked={hideTel} onChange={(e) => setHideTel(e.target.checked)} /> ocultar telemetría periódica</label>
+            {ci.file && <a className="btn secondary sm" href="/api/lab/capture/pcap" download>Descargar captura (.pcap)</a>}
+            {!ci.running && <button className="btn secondary sm" onClick={() => labEngine.startCapture()}>Iniciar testigo</button>}
+          </div>
+        </div>
+        <p className="muted wit-note">
+          <span className="legend lab-legend" style={{ display: "inline-flex" }}><span><i className="lg radio" />radio simulada (Uu)</span><span><i className="lg ctrl" />señalización</span><span><i className="lg user" />datos de usuario</span><span><i className="lg bad" />rechazo o error</span></span>
+          {" "}La radio es simulada: la subida del nodo a OAI viaja por UDP y se ve; la señalización de bajada OAI la entrega al nodo por su registro y no pasa por la red.
+          {ci.error && <span className="bad-t"> {ci.error}</span>}
+        </p>
+        <Ladder caps={snap.caps} sel={snap.selCap} matched={matched} onSelect={(q) => labEngine.selectCap(q)} hideKeep={hideKeep} hideTel={hideTel} />
+      </div>
+
       <div className="lab-bottom">
-        <div className="card"><div className="card-h"><h2>Traza del flujo</h2>
-          <label className="muted lab-opt"><input type="checkbox" checked={hideTel} onChange={(e) => setHideTel(e.target.checked)} /> ocultar la telemetría periódica (cada 10 s)</label></div>
+        <div className="card"><div className="card-h"><h2>Pasos del simulador, comprobados en la red</h2>
+          <span className="muted small">{pv.length ? `${nOk} de ${pv.length} vistos en la red${nMiss ? ` · ${nMiss} no vistos` : ""}` : "sin pasos todavía"}</span></div>
           <div className="lab-trace-wrap"><div id="lab-trace" className="lab-trace">
-            <div className="tr h"><span>hora</span><span>origen</span><span>proto</span><span>ruta</span><span>mensaje</span></div>
+            <div className="tr h"><span>hora</span><span>origen</span><span>proto</span><span>ruta</span><span>mensaje</span><span>en la red</span></div>
             {rows.map((e) => (
               <div key={e.seq} className={`tr row ${e.ok === false ? "fail" : ""} ${snap.sel === e.seq ? "sel" : ""}`} onClick={() => labEngine.select(e.seq)}>
                 <span>{fmtT(e.t)}</span><span>{e.dev || "—"}</span>
                 <span><i className={`chip ${["MQTT", "GTP-U", "ICMP"].includes(e.proto) ? "user" : ""}`}>{e.proto || "·"}</i></span>
                 <span>{route(e)}</span><span className="msg">{e.label}</span>
+                <ProofTag pr={proofs.get(e.seq)} onCap={(q) => labEngine.selectCap(q)} />
               </div>))}
           </div></div></div>
-        <div className="card"><div className="card-h"><h2>Detalle y registros del núcleo</h2></div><Detail ev={selEv} /></div>
+        <div className="card"><div className="card-h"><h2>Detalle</h2></div><Detail ev={selEv} cap={selCap} capFile={ci.file} proof={selEv ? proofs.get(selEv.seq) : undefined} /></div>
       </div>
-      <UserPlaneLog rows={snap.rows} />
     </section>
   );
 }

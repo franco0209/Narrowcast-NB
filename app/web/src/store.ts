@@ -55,7 +55,7 @@ export function startRealtime() {
   const es = new EventSource("/api/stream");
   es.onmessage = (m) => {
     const e = JSON.parse(m.data);
-    if (e.type === "lab" || e.type === "lab_link") return bus.emit(e.type, e);
+    if (e.type === "lab" || e.type === "lab_link" || e.type === "cap") return bus.emit(e.type, e);
     if (e.type === "subs") { bus.emit("subs"); refreshCore(); return; }
     if (e.type === "hello") { setState({ devices: e.devices, radio: e.radio }); return; }
     if (e.type === "radio") {

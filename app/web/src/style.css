@@ -405,3 +405,47 @@ ul.small{margin:6px 0 0;padding-left:18px}ul.small li{margin-bottom:4px}
 .radio-pend{margin:12px 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warn) 55%,var(--line));border-radius:10px;background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:13px}
 .radio-pend ul{margin:6px 0 10px;padding-left:18px}
 .radio-card input[type=range]{padding:0}
+
+/* ---------------- Laboratorio: testigo de red (diagrama de secuencia) y verificación */
+.lab-wit .card-h{flex-wrap:wrap;gap:10px}
+.lab-wit .wit-tools{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px}
+.lab-wit .wit-note{font-size:12.5px;margin:4px 0 10px}
+.ladder{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.ladder .ld-head,.ladder .ld-row{display:grid;grid-template-columns:92px 78px minmax(0,1fr);align-items:center}
+.ladder .ld-head{position:relative;background:var(--card2);border-bottom:1px solid var(--line);height:46px;font-size:12px;color:var(--muted)}
+.ladder .ld-tc,.ladder .ld-ic{padding:0 8px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ladder .ld-lanes{position:relative;height:100%}
+.ladder .ld-head .ld-lane{position:absolute;top:6px;transform:translateX(-50%);text-align:center;line-height:1.15;color:var(--fg);transition:color .15s}
+.ladder .ld-head .ld-lane small{display:block;color:var(--muted);font-size:10.5px}
+.ladder .ld-head .ld-lane.hov b{color:var(--accent)}
+.ladder .ld-body{max-height:520px;overflow:auto}
+.ladder .ld-row{height:27px;font-size:11.5px;cursor:pointer;border-bottom:1px solid color-mix(in srgb,var(--line) 45%,transparent);animation:in .2s both}
+.ladder .ld-row:hover{background:var(--card2)}
+.ladder .ld-row.sel{background:var(--glow);outline:1px solid var(--accent)}
+.ladder .ld-row .ld-tc{color:var(--muted)}
+.ladder .ld-row .ld-lanes{background-image:linear-gradient(to right,var(--line) 1px,transparent 1px);background-size:calc(100% / 11) 100%;background-position:calc(100% / 22) 0}
+.ladder .ld-arrow{position:absolute;top:50%;height:2px;background:var(--c);transform:translateY(-50%)}
+.ladder .ld-arrow::after{content:"";position:absolute;top:-4px;border:5px solid transparent}
+.ladder .ld-arrow.r::after{right:-2px;border-left:7px solid var(--c);border-right:0}
+.ladder .ld-arrow.l::after{left:-2px;border-right:7px solid var(--c);border-left:0}
+.ladder .ld-arrow span{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);white-space:nowrap;font-size:11px;color:var(--fg);background:var(--card);padding:0 4px;border-radius:4px;max-width:none}
+.ladder .ld-row:hover .ld-arrow span,.ladder .ld-row.sel .ld-arrow span{z-index:2;box-shadow:0 0 0 1px var(--line)}
+.ladder .ld-row.ctrl{--c:var(--ctrl)}.ladder .ld-row.user{--c:var(--user)}.ladder .ld-row.radio{--c:var(--radio)}.ladder .ld-row.bad{--c:var(--bad)}
+.ladder .ld-row.radio .ld-arrow{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
+.ladder .ld-row.keep{opacity:.45}
+.ladder .ld-row.proof .ld-tc::before{content:"✓ ";color:var(--ok);font-weight:700}
+.ladder .ld-row.bad .ld-arrow span{color:var(--bad);font-weight:600}
+.ladder .ld-gap{font-size:11px;color:var(--muted);text-align:center;padding:2px;background:var(--card2);border-bottom:1px solid var(--line)}
+.ladder .ld-empty{padding:28px;text-align:center}
+.lab-trace .tr{grid-template-columns:86px 70px 54px 170px minmax(0,1fr) 118px}
+.pf{font-size:11px;border-radius:999px;padding:1px 8px;white-space:nowrap;border:1px solid transparent;background:none;font:inherit;font-size:11px;cursor:default;justify-self:start}
+.pf.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:color-mix(in srgb,var(--ok) 10%,transparent);cursor:pointer}
+.pf.miss{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 45%,transparent);font-weight:600}
+.pf.wait{color:var(--warn)}.pf.none{color:var(--muted)}
+.lab-detail table.kv{font-size:12.5px;margin:6px 0}
+details.card.fold>summary{cursor:pointer;list-style:none}
+details.card.fold>summary::-webkit-details-marker{display:none}
+details.card.fold>summary h2::before{content:"▸ ";color:var(--muted)}
+details.card.fold[open]>summary h2::before{content:"▾ "}
+details.card.fold:not([open]){padding-bottom:10px}
+#lab .lab-ov{max-height:430px;width:100%}

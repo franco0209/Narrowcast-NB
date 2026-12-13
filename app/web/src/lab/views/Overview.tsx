@@ -2,7 +2,7 @@
 import { motion } from "framer-motion";
 import { AlarmLed, ArtDefs, Dht22, Esp32Board, Hcsr04, PottedPlant, PumpAssembly, PhoneIcon, ServerUnit, Sim7080, SoilProbe, Tower, WaterTank } from "../art";
 import { LinkDef, lkey, useFlow, useScene } from "../flow";
-import { LabSnap, NodeSnap, PATHS } from "../engine";
+import { Cap, LabSnap, NodeSnap, PATHS } from "../engine";
 
 export type Part = "ue" | "ran" | "core";
 const LINKS: LinkDef[] = [
@@ -30,9 +30,16 @@ function Block({ x, y, w, h, title, sub, part, on, onOpen, act }: { x: number; y
   );
 }
 
+/** Carril del testigo de red → bloque de este mapa (SGW-C/U y PGW-C/U comparten bloque; el PCRF no se dibuja: se ilumina el PGW). */
+const LANE: Record<string, string> = { ue: "ue", enb: "enb", mme: "mme", hss: "hss", sgwc: "sgw", sgwu: "sgw", pgwc: "pgw", pgwu: "pgw", pcrf: "pgw", mosq: "mosq", panel: "panel" };
+export const capShort = (p: Cap) => (p.info?.nas || p.name.replace(/^GTP-U · |^datos [↑↓] /, "")).replace(/ \(.*\)$/, "").slice(0, 26);
+
 export default function Overview({ node, snap, onOpen }: { node: NodeSnap; snap: LabSnap; onOpen: (p: Part) => void }) {
   const flow = useFlow(LINKS);
-  useScene(async (ev, ms, fast) => { const mk = PATHS[ev.stage]; if (mk && !fast) await flow.run(mk(ev), ev, ms); });
+  // Con el testigo de red escuchando, el mapa solo se ilumina con paquetes REALES; sin él, se anima el guion del simulador.
+  const capOn = snap.cap.running;
+  useScene(async (ev, ms, fast) => { const mk = PATHS[ev.stage]; if (mk && !fast && !capOn) await flow.run(mk(ev), ev, ms); },
+    (p) => flow.pulse(LANE[p.a] || p.a, LANE[p.b] || p.b, { bad: p.bad, text: capShort(p) }));
   const on = node.state === "REGISTERED", hw = node.hw, act = (...ids: string[]) => ids.some((i) => (snap.active[i] || 0) > performance.now());
   const busyUe = ["ATTACHING", "AUTH", "SECURITY"].includes(node.state);
   return (

@@ -1,6 +1,6 @@
 // Paquetes animados sobre enlaces SVG: cápsulas de datos con estela, etiqueta de protocolo y ondas en los saltos de radio.
 import { useCallback, useEffect, useRef } from "react";
-import { labEngine, Hop, LBL } from "./engine";
+import { Cap, labEngine, Hop, LBL } from "./engine";
 
 const NS = "http://www.w3.org/2000/svg";
 export const KINDCOL: Record<string, string> = { radio: "var(--radio)", ctrl: "var(--ctrl)", user: "var(--user)" };
@@ -50,11 +50,26 @@ export function useFlow(links: LinkDef[]) {
   }, [fly]);
 
   const register = (a: string, b: string) => (e: SVGPathElement | null) => { paths.current[lkey(a, b)] = e; };
-  return { layer, register, run };
+  /** Un paquete real visto por el testigo de red: vuela por su enlace sin esperar turno. Si el mismo enlace acaba de
+   *  animarse, solo se mantiene encendido (en una ráfaga no se apilan decenas de cápsulas). */
+  const last = useRef<Record<string, number>>({});
+  const pulse = useCallback((a: string, b: string, o: { bad?: boolean; text?: string }) => {
+    labEngine.mark([a, b], 900);
+    const k = lkey(a, b), now = performance.now();
+    if (a === b) return;
+    if ((last.current[k] || 0) > now - 160) { paths.current[k]?.classList.add("hot"); setTimeout(() => paths.current[k]?.classList.remove("hot"), 700); return; }
+    last.current[k] = now;
+    fly(a, b, { bad: o.bad, text: o.text, ms: 520 });
+  }, [fly]);
+  return { layer, register, run, pulse };
 }
 
-/** Conecta una vista al motor mientras está montada. */
-export function useScene(play: (ev: any, ms: (b: number) => number, fast: boolean) => Promise<void>) {
+/** Conecta una vista al motor mientras está montada. cap: anima un paquete capturado (opcional). */
+export function useScene(play: (ev: any, ms: (b: number) => number, fast: boolean) => Promise<void>, cap?: (p: Cap) => void) {
   const f = useRef(play); f.current = play;
-  useEffect(() => { labEngine.scene = { play: (ev, ms, fast) => f.current(ev, ms, fast) }; return () => { labEngine.scene = null; }; }, []);
+  const c = useRef(cap); c.current = cap;
+  useEffect(() => {
+    labEngine.scene = { play: (ev, ms, fast) => f.current(ev, ms, fast), cap: (p) => c.current?.(p) };
+    return () => { labEngine.scene = null; };
+  }, []);
 }

@@ -27,7 +27,13 @@ export interface LabSnap {
   rows: any[]; caption: any | null; speed: number; paused: boolean; sel: number | null; st: LabState | null; link: boolean; playing: boolean;
   pending: { name: string; since: number } | null;   // acción pulsada que aún no consta como operación en curso
   active: Record<string, number>;     // bloque/enlace activo → instante (para resaltar mientras viaja un paquete)
+  caps: Cap[];                        // paquetes vistos por el testigo de red (captura del puente Docker)
+  cap: CapInfo;
+  selCap: number | null;
 }
+/** Un paquete capturado y decodificado por el panel (app/labcap.py). a/b son carriles: ue, enb, mme, hss, sgwc, sgwu, pgwc, pgwu, pcrf, mosq, panel. */
+export interface Cap { seq: number; t: number; a: string; b: string; proto: string; iface: string; name: string; keep: boolean; bad: boolean; len: number; frame: number; info: Record<string, any> }
+export interface CapInfo { running: boolean; file: string | null; since: number | null; error: string }
 
 export type Hop = [string, string, { bad?: boolean; inf?: boolean }?];
 /** Recorridos del mapa general por tipo de evento. Los saltos con { inf: 1 } son internos del núcleo (no los ve el simulador). */
@@ -59,11 +65,16 @@ const QUIET = ["emm_state", "job_start", "job_done", "world", "fw", "at"];
 const SILENT = ["world", "fw"];                 // no entran a la traza
 export const TRACE_HIDDEN = ["emm_state", "job_start", "job_done", "world", "fw"];
 
-/** Cada vista abierta se registra aquí: recibe el evento y decide qué animar; devuelve cuando termina la animación. */
-export interface SceneApi { play(ev: any, ms: (base: number) => number, fast: boolean): Promise<void> }
+/** Cada vista abierta se registra aquí: recibe el evento y decide qué animar; devuelve cuando termina la animación.
+ *  cap: opcional, anima en tiempo real un paquete que vio el testigo de red (sin cola: los paquetes reales no esperan). */
+export interface SceneApi { play(ev: any, ms: (base: number) => number, fast: boolean): Promise<void>; cap?(p: Cap): void }
 
 class LabEngine {
-  snap: LabSnap = { rows: [], caption: null, speed: 1, paused: false, sel: null, st: null, link: false, playing: false, pending: null, active: {} };
+  snap: LabSnap = { rows: [], caption: null, speed: 1, paused: false, sel: null, st: null, link: false, playing: false, pending: null, active: {},
+    caps: [], cap: { running: false, file: null, since: null, error: "" }, selCap: null };
+  private capSeq = 0;
+  private capPending: Cap[] = [];
+  private capTimer: any = null;
   private subs = new Set<() => void>();
   private queue: any[] = [];
   private step = false;
@@ -121,8 +132,34 @@ class LabEngine {
   setLink(link: boolean) { this.set({ link }); }
   togglePause() { this.set({ paused: !this.snap.paused }); }
   stepOnce() { this.step = true; }
-  select(seq: number | null) { this.set({ sel: seq }); }
-  async clear() { this.queue = []; this.set({ rows: [], sel: null }); try { await api("/api/lab/reset", { method: "POST" }); } catch { /* nada */ } }
+  select(seq: number | null) { this.set({ sel: seq, selCap: null }); }
+  selectCap(seq: number | null) { this.set({ selCap: seq, sel: null }); }
+  async clear() { this.queue = []; this.set({ rows: [], sel: null, caps: [], selCap: null }); try { await api("/api/lab/reset", { method: "POST" }); } catch { /* nada */ } }
+
+  /** Paquete nuevo del testigo de red: se anima al momento y se agrupa para no redibujar la página por cada uno. */
+  pushCap(p: Cap) {
+    if (p.seq <= this.capSeq) return;
+    this.capSeq = p.seq;
+    if (this.active && !p.keep && !this.snap.paused && !reduced()) this.scene?.cap?.(p);
+    this.capPending.push(p);
+    if (!this.capTimer) this.capTimer = setTimeout(() => {
+      this.capTimer = null;
+      const add = this.capPending; this.capPending = [];
+      this.set({ caps: [...this.snap.caps, ...add].slice(-2500) });
+    }, 150);
+  }
+  async loadCaps() {
+    try {
+      const r = await api(`/api/lab/capture?since=${this.capSeq}`);
+      this.set({ cap: { running: r.running, file: r.file, since: r.since, error: r.error } });
+      const fresh = r.packets.filter((p: Cap) => p.seq > this.capSeq);
+      if (fresh.length) { this.capSeq = fresh[fresh.length - 1].seq; this.set({ caps: [...this.snap.caps, ...fresh].slice(-2500) }); }
+    } catch { /* panel sin captura */ }
+  }
+  async startCapture() {
+    try { await api("/api/lab/capture/start", { method: "POST" }); } catch { /* se muestra en el estado */ }
+    await this.loadCaps();
+  }
   async loadHistory() {
     try { const evs = await api("/api/lab/events?since=0"); this.set({ rows: evs.filter((e: any) => !SILENT.includes(e.stage)).slice(-300) }); } catch { /* aún sin simulador */ }
   }
@@ -136,3 +173,4 @@ class LabEngine {
 export const labEngine = new LabEngine();
 bus.on("lab", (e) => labEngine.push(e.ev));
 bus.on("lab_link", (e) => labEngine.setLink(!!e.up));
+bus.on("cap", (e) => labEngine.pushCap(e.p));
