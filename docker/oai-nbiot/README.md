@@ -29,5 +29,3 @@ Además, en la instalación se fija `protobuf-c` a `v1.3.3` (la versión actual 
 | La lectura del X300 es un único `recv()` sin reintento (`usrp_lib.cpp`); OAI aborta ante una lectura corta. La causa de las lecturas cortas no está identificada | Leído |
 | Se declara *in-band same PCI* pero solo transmite el PRB 22 (sin señales de referencia LTE) | Medido en banda base; efecto sin verificar |
 | Acepta una conexión solo NAS (la que usaría CP-CIoT), n = 1 | Observado |
-
-Detalle histórico: [modificaciones](../../docs/docencia/arquitectura/modificaciones-oai-open5gs.md) y [pruebas con radio falsa](../../docs/docencia/laboratorio/pruebas-oai.md) (su sección «Lo que NO se probó» quedó superada por la sección «Desde el panel»).
