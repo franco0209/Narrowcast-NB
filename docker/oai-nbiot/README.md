@@ -15,6 +15,10 @@ Las correcciones 3 y 4 **no se han probado al aire**. Las sesiones de campo 1 a 
 
 Además, en la instalación se fija `protobuf-c` a `v1.3.3` (la versión actual exige C++17, que Ubuntu 16.04 no tiene). La tabla 16.0-1 se reconstruyó de memoria: falta contrastarla.
 
+**NPDSCH y NPDCCH** (`patch-nbiot-nrs.py`): el desplazamiento de las señales de referencia se activaba en el símbolo 4 y no volvía a cero, así que en los símbolos 5, 7 y 12 se escribían datos sobre ellas. Con señal limpia un receptor decodifica igual; con ruido falla antes ([C-25](../../CLAIMS.md)). No se ha probado por radio.
+
+**Fase in-band (sin corregir):** OAI no aplica la rotación por símbolo de TS 36.211 §10.2.8; un receptor la ve como un desfase de unos 500 Hz ([C-27](../../CLAIMS.md)).
+
 ## Ganchos del laboratorio (no entran en la imagen)
 `lab/oai-fakerf/` añade radio falsa, simulación de acceso aleatorio, inyector NAS y relevo de datos.
 

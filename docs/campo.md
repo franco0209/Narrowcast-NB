@@ -106,17 +106,19 @@ LC_ALL=C lscpu > ~/cpu.txt
 ```bash
 git checkout main && git pull --prune
 F=/opt/oai/openair2/RRC/LITE/MESSAGES/asn1_msg_NB_IoT.c
-if docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -q BAND_NB_IoT $F; then
-  echo "la imagen ya tiene el parche"
+G=/opt/oai/openair1/PHY/LTE_TRANSPORT/dlsch_modulation_NB_IoT.c
+tiene() { docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -q "$1" "$2"; }
+if tiene BAND_NB_IoT $F && tiene Narrowcast-NB $G; then
+  echo "la imagen ya tiene los parches"
 else
   docker tag narrowcast-nb/oai-nbiot:local narrowcast-nb/oai-nbiot:respaldo
   docker build -t narrowcast-nb/oai-nbiot:local -f - docker/oai-nbiot <<'EOF'
 FROM narrowcast-nb/oai-nbiot:local
-COPY patch-nbiot-sib1.py /tmp/patch-nbiot-sib1.py
-RUN python3 /tmp/patch-nbiot-sib1.py && cd cmake_targets/lte_build_oai/build && make -j4 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }
+COPY patch-nbiot-sib1.py patch-nbiot-nrs.py /tmp/
+RUN (grep -q BAND_NB_IoT /opt/oai/openair2/RRC/LITE/MESSAGES/asn1_msg_NB_IoT.c || python3 /tmp/patch-nbiot-sib1.py) && python3 /tmp/patch-nbiot-nrs.py && cd cmake_targets/lte_build_oai/build && make -j4 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }
 EOF
 fi
-docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -c BAND_NB_IoT $F    # mayor que 0
+tiene BAND_NB_IoT $F && tiene Narrowcast-NB $G && echo "PARCHES OK"
 docker compose --profile radio rm -f enb-nbiot
 ```
 Una vez, guarda una copia de la imagen (la rama de OAI puede desaparecer de GitLab):
@@ -125,12 +127,18 @@ docker save narrowcast-nb/oai-nbiot:local | gzip > ~/oai-nbiot-parcheada.tar.gz
 ```
 
 ### Paso 3. Preparar la PC y el USRP
-Antena del USRP en **TX/RX de la tarjeta A**, cable al puerto 0. **Reinicia la PC**, enciende el X300, espera 40 s y no abras nada más.
+Antena del USRP en **TX/RX de la tarjeta A**, cable al puerto 0. **Reinicia la PC** con el X300 **apagado** y no abras nada más.
 ```bash
 cd ~/Documentos/Narrowcast-NB
 export MPREMOTE=~/.venv-esp/bin/mpremote
 sudo scripts/campo/ajustes-host.sh          # termina en "OK: equipo listo"
 docker compose up -d
+lab/oai-fakerf/tiempo-real.sh               # 5 min, sin USRP y sin emitir
+```
+Guarda la salida del último comando: `tx_tarde` y `rx_atraso_5ms` deberían quedar en 0; si no, hay un problema de tiempo en la PC.
+
+Ahora enciende el X300 y espera 40 s:
+```bash
 nmcli con up usrp; ping -c 2 192.168.10.2   # responde (si no existe el perfil: §2.3)
 ```
 

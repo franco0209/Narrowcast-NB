@@ -49,6 +49,12 @@ RUN python3 /tmp/patch-nbiot-sib1.py \
     && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \
     && tail -n 2 /tmp/make.log && ls -l lte-softmodem && rm -f /tmp/patch-nbiot-sib1.py /tmp/make.log
 
+# NPDSCH/NPDCCH: OAI escribia datos sobre las senales de referencia en los simbolos 5, 7 y 12 (patch-nbiot-nrs.py)
+COPY patch-nbiot-nrs.py /tmp/patch-nbiot-nrs.py
+RUN python3 /tmp/patch-nbiot-nrs.py \
+    && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \
+    && tail -n 2 /tmp/make.log && ls -l lte-softmodem && rm -f /tmp/patch-nbiot-nrs.py /tmp/make.log
+
 COPY entrypoint.sh /usr/local/bin/nb-oai-entrypoint
 RUN chmod +x /usr/local/bin/nb-oai-entrypoint
 ENTRYPOINT ["nb-oai-entrypoint"]
