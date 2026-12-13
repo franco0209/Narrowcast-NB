@@ -60,6 +60,7 @@ async def startup():
     start_mqtt()
     threading.Thread(target=lab_bridge, name="lab-bridge", daemon=True).start()
     threading.Thread(target=oai_watchdog, name="oai-watchdog", daemon=True).start()
+    threading.Thread(target=radio_watchdog, name="radio-watchdog", daemon=True).start()
 
 
 def broadcast(event: dict):
@@ -111,12 +112,12 @@ def guide_get(gid: str):
 
 
 # ---------------------------------------------------------------- Radio
-radio = {"running": False, "started": None, "deadline": None, "timer": None}
+radio = {"running": False, "started": None, "deadline": None, "timer": None, "last_stop": ""}
 radio_lock = threading.Lock()
 
 
 def radio_state():
-    return {"running": radio["running"], "started": radio["started"], "deadline": radio["deadline"]}
+    return {"running": radio["running"], "started": radio["started"], "deadline": radio["deadline"], "last_stop": radio["last_stop"]}
 
 
 def _plan_split(rest: str):
@@ -169,7 +170,8 @@ def log_session(result: str, real_s: float, note: str = ""):
                     round(real_s), "panel", f"{result} {note} (red {plan['mcc'] or '001'}/{plan['mnc'] or '01'})".replace("  ", " ")])
 
 
-def stop_radio(reason: str):
+def stop_radio(reason: str, ended: Optional[float] = None):
+    """ended: cuándo terminó de verdad el eNB (si se detuvo solo); por defecto, ahora."""
     with radio_lock:
         was_running = radio["running"]
         if radio["timer"]:
@@ -179,9 +181,43 @@ def stop_radio(reason: str):
         except Exception:
             pass
         if was_running:
-            log_session(reason, time.time() - (radio["started"] or time.time()))
+            start = radio["started"] or time.time()
+            log_session(reason, max(0.0, (ended or time.time()) - start))
+            radio["last_stop"] = reason
         radio.update(running=False, started=None, deadline=None, timer=None)
     broadcast({"type": "radio", "radio": radio_state(), "reason": reason})
+
+
+def _docker_ts(s: str) -> Optional[float]:
+    """«2026-12-13T21:14:57.606077592Z» (Docker da nanosegundos) → segundos UNIX."""
+    try:
+        return datetime.fromisoformat(s[:19] + "+00:00").timestamp() + float("0." + (s[20:26].rstrip("Z") or "0"))
+    except ValueError:
+        return None
+
+
+def radio_watchdog():
+    """Si el eNB se detiene solo (sin USRP, error de radio, fallo de OAI) mientras el panel lo da por encendido, la radio
+    pasa a apagada con el motivo y la sesión se registra con la duración real del contenedor."""
+    while True:
+        time.sleep(3)
+        if not radio["running"]:
+            continue
+        try:
+            c = docker.from_env().containers.get(RADIO_CONTAINER)
+            if c.status == "running":
+                continue
+            st = c.attrs.get("State", {})
+            lines = [l.strip() for l in ANSI.sub("", c.logs(tail=40).decode("utf-8", "replace")).splitlines() if l.strip()]
+            why = next((l for l in reversed(lines) if re.search(r"No USRP|cannot initialize|ERROR|error|Assertion|Segmentation", l)),
+                       lines[-1] if lines else "")
+            why = "sin USRP" if "No USRP" in why or "cannot initialize rf" in why else why[:140]
+            stop_radio(f"el eNB se detuvo solo (código {st.get('ExitCode', '?')}): {why}".rstrip(": "),
+                       _docker_ts(st.get("FinishedAt", "")))
+        except docker.errors.NotFound:
+            stop_radio("el contenedor del eNB desapareció")
+        except Exception:
+            pass
 
 
 @app.get("/api/radio")
@@ -234,7 +270,7 @@ def radio_start(req: StartReq):
     with radio_lock:
         c.start()
         now = time.time()
-        radio.update(running=True, started=now, deadline=now + dur)
+        radio.update(running=True, started=now, deadline=now + dur, last_stop="")
         t = threading.Timer(dur, stop_radio, args=("cortado por límite de tiempo",))
         t.daemon = True
         t.start()

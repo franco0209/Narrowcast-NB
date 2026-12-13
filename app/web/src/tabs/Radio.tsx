@@ -159,6 +159,7 @@ export default function Radio() {
                 <small>{radio.running ? (left ? `corte en ${left.s} s` : "") : ready ? "1,5 segundos" : "completa el plan"}</small>
               </button>
             </div>
+            {!radio.running && radio.last_stop?.startsWith("el ") && <p className="warn-box">Última sesión: {radio.last_stop}.</p>}
             <p className="muted small">{msg}</p>
           </Card>
         </div>
