@@ -2,6 +2,8 @@
 
 **Todavía no hay registro por radio.** Scripts y su uso: [`scripts/campo/`](../scripts/campo/README.md).
 
+**¿Vas a campo? Sigue el §3 en orden.**
+
 ## 1. Reglas de emisión
 
 Transmitir en banda celular sin permiso es ilegal y puede interferir a operadores. La radio nace apagada.
@@ -89,19 +91,83 @@ docker compose -f compose.yaml -f data/campo/compose.campo.yaml up -d --no-deps 
 docker compose --profile radio -f compose.yaml -f compose.usrp-red.yaml create enb-nbiot
 ```
 
-## 3. El día de la prueba
+## 3. El día de la prueba (seguir en orden)
 
-1. `sudo scripts/campo/ajustes-host.sh` (se pierde al reiniciar). No dejes nada más corriendo.
-2. Reinicia el módulo y confirma que sin eNB **busca** (`+CEREG: 2,2`, `CSQ 99`). Si queda en `2,0`, no busca y la sesión no vale.
-   ```bash
-   scripts/campo/modem.sh at "AT+CFUN=1,1"; sleep 20
-   scripts/campo/modem.sh radio-on; sleep 60; scripts/campo/modem.sh info; scripts/campo/modem.sh radio-off
-   ```
-3. `scripts/campo/barrido.sh` (solo recibe). Si está libre, pon `portadora_libre: sí`. En el lugar de pruebas el par libre fue 930/885 MHz.
-4. `scripts/campo/prueba-completa.sh --nbiot --ensayo` debe terminar en «TODO LISTO».
-5. `scripts/campo/prueba-completa.sh --nbiot "descripción"` y lee `data/campo/sesion-*/resumen.md`.
+**Lleva:** autorización vigente para emitir, USRP X300 con antena, módulo con cable USB de datos y, si hay, otro receptor (RTL-SDR, HackRF o analizador). Todos los comandos van desde `~/Documentos/Narrowcast-NB`. **Si un paso no da lo esperado, no sigas:** mira §6 y anota la salida.
 
-Nunca uses `S1_ONLY=1` en el eNB real.
+### Paso 1. Guardar lo de las sesiones anteriores
+```bash
+cd ~/Documentos/Narrowcast-NB
+grep -E "^[0-9]+ " data/campo/sesion-20261210-161005/modem.log > ~/sesion6-modem.txt
+LC_ALL=C lscpu > ~/cpu.txt
+```
+
+### Paso 2. Actualizar (necesita internet, no descarga nada de GitLab)
+```bash
+git checkout main && git pull --prune
+F=/opt/oai/openair2/RRC/LITE/MESSAGES/asn1_msg_NB_IoT.c
+if docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -q BAND_NB_IoT $F; then
+  echo "la imagen ya tiene el parche"
+else
+  docker tag narrowcast-nb/oai-nbiot:local narrowcast-nb/oai-nbiot:respaldo
+  docker build -t narrowcast-nb/oai-nbiot:local -f - docker/oai-nbiot <<'EOF'
+FROM narrowcast-nb/oai-nbiot:local
+COPY patch-nbiot-sib1.py /tmp/patch-nbiot-sib1.py
+RUN python3 /tmp/patch-nbiot-sib1.py && cd cmake_targets/lte_build_oai/build && make -j4 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }
+EOF
+fi
+docker run --rm --entrypoint grep narrowcast-nb/oai-nbiot:local -c BAND_NB_IoT $F    # mayor que 0
+docker compose --profile radio rm -f enb-nbiot
+```
+Una vez, guarda una copia de la imagen (la rama de OAI puede desaparecer de GitLab):
+```bash
+docker save narrowcast-nb/oai-nbiot:local | gzip > ~/oai-nbiot-parcheada.tar.gz
+```
+
+### Paso 3. Preparar la PC y el USRP
+Antena del USRP en **TX/RX de la tarjeta A**, cable al puerto 0. **Reinicia la PC**, enciende el X300, espera 40 s y no abras nada más.
+```bash
+cd ~/Documentos/Narrowcast-NB
+export MPREMOTE=~/.venv-esp/bin/mpremote
+sudo scripts/campo/ajustes-host.sh          # termina en "OK: equipo listo"
+docker compose up -d
+nmcli con up usrp; ping -c 2 192.168.10.2   # responde (si no existe el perfil: §2.3)
+```
+
+### Paso 4. Módulo: comprobar que busca **sin** eNB
+```bash
+scripts/campo/modem.sh encender             # "módem responde: True"
+scripts/campo/modem.sh at "AT+CFUN=1,1"; sleep 20
+scripts/campo/modem.sh radio-on; sleep 60; scripts/campo/modem.sh info; scripts/campo/modem.sh radio-off
+```
+**Esperado:** `+CPIN: READY`, `+CEREG: 2,2` y `+CSQ: 99,99`.
+- Si sale `2,0`: no está buscando. Quita USB y batería, vuelve a conectar, repite `setfacl` (§2.2) y este paso.
+- Si `CSQ` no es 99: hay otra celda cerca. Anótalo y sigue.
+
+### Paso 5. Plan de radio y barrido
+Revisa `autorizado_por` (nombre y fecha de hoy) en `data/rf-plan.yaml`.
+```bash
+sed -i 's/^tx_gain:.*/tx_gain: 0/; s/^portadora_libre:.*/portadora_libre: no/' data/rf-plan.yaml
+scripts/campo/barrido.sh                    # debe decir LIBRE
+sed -i 's/^portadora_libre:.*/portadora_libre: sí/' data/rf-plan.yaml    # solo si dijo LIBRE
+scripts/campo/prueba-completa.sh --nbiot --ensayo      # "TODO LISTO", no emite
+```
+
+### Paso 6. Sesión (emite, 300 s)
+```bash
+scripts/campo/prueba-completa.sh --nbiot "parche SIB1 y MIB, ganancia 0"
+```
+Mientras emite, con el otro receptor busca **931,8075 MHz** (§5.2) y toma una foto de la pantalla.
+
+Repite el paso 6 **tres veces** con los mismos ajustes, haya caída o no. No cambies la ganancia entre ellas: si cambias dos cosas a la vez no se sabrá cuál influyó.
+
+### Paso 7. Recoger todo
+```bash
+grep -aE "ERROR_CODE|got [0-9]+ from USRP" data/campo/sesion-*/enb.log | sort | uniq -c > ~/caidas.txt
+cat $(ls -d data/campo/sesion-* | tail -1)/resumen.md
+tar czf ~/campo-$(date +%F).tar.gz data/campo -C ~ caidas.txt sesion6-modem.txt cpu.txt
+```
+Trae `~/campo-<fecha>.tar.gz` y las fotos del espectro. Contiene el IMSI de la SIM: no lo publiques.
 
 ## 4. Resultados (11 sesiones, 2026-12-10)
 
