@@ -31,10 +31,12 @@ BANDS = {
 # Bandas NB-IoT del SIM7080G según listados de terceros (Waveshare, M5Stack, everythingrf); falta confirmarlas con la hoja de datos de SIMCom.
 MODULE_NB_BANDS = {1, 2, 3, 4, 5, 8, 12, 13, 18, 19, 20, 25, 26, 28, 66, 71, 85}
 HOST_MHZ = {6: 1.4, 15: 3, 25: 5, 50: 10, 75: 15, 100: 20}          # N_RB_DL → ancho de la portadora LTE anfitriona
-CHOICES = {"n_rb_dl": list(HOST_MHZ), "nprach_period": [40, 80, 160, 240, 320, 640, 1280, 2560],
+# Solo 25 PRB: OAI pone el ancla NB-IoT fija en el PRB 22, que solo cae en la rejilla de 100 kHz con 25 PRB (con otro ancho el
+# fork lo avisa en su registro y ningún módulo real encontraría la celda). Igual que exige scripts/oai-enb-start.sh en campo.
+CHOICES = {"n_rb_dl": [25], "nprach_period": [40, 80, 160, 240, 320, 640, 1280, 2560],
            "npdcch_rep": [1, 2, 4, 8, 16, 32, 64, 128], "paging": [128, 256, 512, 1024]}
 OAI_KEYS = ("band", "n_rb_dl", "tx_gain", "nprach_period", "npdcch_rep", "paging")   # los que viven en el .conf de OAI
-DEFAULTS = {"band": 3, "n_rb_dl": 50, "tx_gain": 0, "nprach_period": 320, "npdcch_rep": 16, "paging": 256, "distance_m": 100}
+DEFAULTS = {"band": 3, "n_rb_dl": 25, "tx_gain": 0, "nprach_period": 320, "npdcch_rep": 16, "paging": 256, "distance_m": 100}
 
 # --- constantes del modelo (valores típicos de ejemplo)
 PTX_BASE_DBM = 20          # potencia de partida del eNB del laboratorio (clase USRP); la ganancia se suma

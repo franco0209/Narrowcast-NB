@@ -26,9 +26,9 @@ export default function RadioCard({ radio, running, busy }: { radio: RadioSnap; 
   };
   const d = dist ?? saved.distance_m, pend = radio.pending, cs = radio.cell_saved;
   const avgUp = Math.round(applied.nprach_period / 2 + 2 * applied.npdcch_rep + lk.air_ms), avgDown = Math.round(applied.paging * 10 / 2 + 2 * applied.npdcch_rep + lk.air_ms);
-  const sel = (k: "band" | "n_rb_dl" | "nprach_period" | "npdcch_rep" | "paging") => (
+  const sel = (k: "band" | "nprach_period" | "npdcch_rep" | "paging") => (
     <select value={saved[k]} onChange={(e) => set(k, +e.target.value)}>
-      {radio.choices[k].map((v) => <option key={v} value={v}>{k === "band" ? `B${v} · DL ${radio.bands[v].dl} MHz${radio.bands[v].module ? "" : " · el módulo NO la soporta"}` : k === "n_rb_dl" ? `${v} PRB · ${radio.host_mhz[v]} MHz` : fmt(k, v)}</option>)}
+      {radio.choices[k].map((v) => <option key={v} value={v}>{k === "band" ? `B${v} · DL ${radio.bands[v].dl} MHz${radio.bands[v].module ? "" : " · el módulo NO la soporta"}` : fmt(k, v)}</option>)}
     </select>
   );
   return (
@@ -47,7 +47,7 @@ export default function RadioCard({ radio, running, busy }: { radio: RadioSnap; 
       <h3 className="radio-h">Cambiar la radio de la celda</h3>
       <div className="radio-form">
         <div><label className="lbl">{NAMES.band}</label>{sel("band")}</div>
-        <div><label className="lbl">{NAMES.n_rb_dl}</label>{sel("n_rb_dl")}</div>
+        <div><label className="lbl">{NAMES.n_rb_dl}</label><div className="radio-fixed">25 PRB · 5 MHz <span className="muted small">(fijo: OAI pone el ancla NB-IoT en el PRB 22, que solo cae en la rejilla de 100 kHz con 25 PRB; con otro ancho ningún módulo encontraría la celda)</span></div></div>
         <div><label className="lbl">{NAMES.tx_gain}: <b>{saved.tx_gain} dB</b></label><input type="range" min={0} max={20} step={1} value={saved.tx_gain} onChange={(e) => set("tx_gain", +e.target.value)} /></div>
         <div><label className="lbl">{NAMES.nprach_period}</label>{sel("nprach_period")}</div>
         <div><label className="lbl">{NAMES.npdcch_rep}</label>{sel("npdcch_rep")}</div>

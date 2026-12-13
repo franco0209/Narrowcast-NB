@@ -449,3 +449,5 @@ details.card.fold>summary h2::before{content:"▸ ";color:var(--muted)}
 details.card.fold[open]>summary h2::before{content:"▾ "}
 details.card.fold:not([open]){padding-bottom:10px}
 #lab .lab-ov{max-height:430px;width:100%}
+
+#lab .radio-fixed{padding:6px 0;line-height:1.35}

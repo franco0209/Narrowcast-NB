@@ -6,11 +6,14 @@ OAI solo lee su .conf al arrancar. Lo que queda cargado se copia a /data/lab-rad
 import json
 import re
 
-d = dict(band=3, n_rb_dl=50, tx_gain=0, nprach_period=320, npdcch_rep=16, paging=256, dl_hz=1840000000, ul_off_hz=-95000000)
+d = dict(band=3, n_rb_dl=25, tx_gain=0, nprach_period=320, npdcch_rep=16, paging=256, dl_hz=1840000000, ul_off_hz=-95000000)
 try:
     d.update(json.load(open("/data/lab-radio.json")))
 except Exception:
     pass
+# El ancla NB-IoT de OAI está fija en el PRB 22: solo es válida con 25 PRB (ver scripts/oai-enb-start.sh). Un archivo
+# guardado con otro ancho (versiones anteriores ofrecían 50) se corrige aquí.
+d["n_rb_dl"] = 25
 conf = open("/tmp/enb.conf").read()
 
 
