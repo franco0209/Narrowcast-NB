@@ -17,9 +17,8 @@ Base: propuesta de diseño y plan del artículo del 2026-12-09 (fuera del reposi
 README, ARCHITECTURE, CLAIMS, CHANGELOG, reproduce, oai-patches, gap-analysis y rf-safety.
 
 ## No hecho (requiere código o tu decisión)
-- Rama `docencia` y tag `docencia-v1`; borrar `docs/docencia/archivo/` y lo demás no vigente. Mientras tanto todo se movió, nada se borró.
+- Congelar la versión de docencia (descartado como rama: se trabaja solo en `main`); borrar `docs/docencia/archivo/` y lo demás no vigente. Mientras tanto todo se movió, nada se borró.
 - `versions.lock`, `CITATION.cff`, tests de fuente única y de CLAIMS, CI.
 - Reestructurar código (`build/`, `lab/`, `validator/`, partir `app/main.py`).
-- Integrar `fix/validate-attach-complete`.
 - Archivar evidencia: las corridas JSON y los registros de campo no están en git.
 - Idioma de los documentos núcleo (hoy README en inglés y el resto en español).
