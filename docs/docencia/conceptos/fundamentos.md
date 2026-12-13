@@ -10,10 +10,10 @@ Esta guía reúne lo necesario para **entender** el proyecto desde cero: qué pr
 | Saber qué hace Open5GS o OAI y cómo funcionan por dentro | [`open5gs.md`](../arquitectura/open5gs.md) y [`oai.md`](../arquitectura/oai.md) |
 | Ver IP, puertos, MQTT y suscriptores | [`vision-general.md`](../arquitectura/vision-general.md) |
 | Ver cómo se unen las piezas y cómo viaja un dato | [`integracion.md`](../arquitectura/integracion.md) |
-| Saber qué se modificó de Open5GS y OAI | [`modificaciones-oai-open5gs.md`](../arquitectura/modificaciones-oai-open5gs.md) |
+| Saber qué se modificó de Open5GS y OAI | [`modificaciones-oai-open5gs.md`](../../oai-patches.md) |
 | Poner el sistema en marcha | [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) |
 | Probar todo sin hardware | [`implementacion.md`](../laboratorio/implementacion.md) y la guía «Laboratorio» de la pestaña Ayuda |
-| Ver el estado de verificación | [`estado.md`](../proyecto/estado.md) |
+| Ver el estado de verificación | [`estado.md`](../../../CLAIMS.md) |
 | Resolver dudas rápidas | [`preguntas-frecuentes.md`](../operacion/preguntas-frecuentes.md) |
 
 Convención: lo que se afirma sobre el funcionamiento del proyecto está comprobado en este repositorio. Lo que es teoría general (3GPP, NB-IoT) es conocimiento estándar. Lo que **no** se ha probado con hardware real se marca como *sin verificar*.
@@ -149,7 +149,7 @@ Consecuencia práctica, clave en el proyecto: **K y OPc de la SIM física deben 
 
 Una estación base comercial usa hardware dedicado. Aquí se usa **SDR** (*Software Defined Radio*): el procesamiento de señal (modulación, codificación, protocolos) lo hace un **programa** en un PC (OAI), y un equipo genérico, el **USRP** de Ettus Research, solo convierte entre señal digital y radiofrecuencia (conversores ADC/DAC y amplificadores). El PC y el USRP se comunican por la biblioteca **UHD** (USRP Hardware Driver) por USB o red.
 
-Ventajas: flexible y barato, ideal para investigación. Desventajas: el PC debe cumplir plazos de tiempo real (OAI usa hilos de tiempo real) y **la potencia de salida depende del modelo y de la ganancia configurada**, por lo que no es seguro asumir cuánto emite sin medirlo. De ahí las reglas de RF ([`seguridad-rf.md`](../operacion/seguridad-rf.md)).
+Ventajas: flexible y barato, ideal para investigación. Desventajas: el PC debe cumplir plazos de tiempo real (OAI usa hilos de tiempo real) y **la potencia de salida depende del modelo y de la ganancia configurada**, por lo que no es seguro asumir cuánto emite sin medirlo. De ahí las reglas de RF ([`seguridad-rf.md`](../../rf-safety.md)).
 
 ## Docker en este proyecto
 
@@ -203,7 +203,7 @@ El simulador de dispositivo valida broker, panel y comandos, **pero no** el regi
 
 ## Seguridad de radiofrecuencia
 
-La radio está apagada por defecto y cada emisión pasa por un plan validado, confirmación humana, corte automático y registro. Detalle en [`seguridad-rf.md`](../operacion/seguridad-rf.md).
+La radio está apagada por defecto y cada emisión pasa por un plan validado, confirmación humana, corte automático y registro. Detalle en [`seguridad-rf.md`](../../rf-safety.md).
 
 ## Decisiones de diseño y su razón
 

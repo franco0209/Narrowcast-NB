@@ -12,7 +12,7 @@ Respuestas breves a las preguntas que más se repiten sobre el proyecto, agrupad
 Una red celular NB-IoT privada y completa, hecha con software libre, que conecta un sensor real con su SIM a un panel web y controla con seguridad la emisión de radio.
 
 **¿Se implementó el protocolo NB-IoT o el núcleo?**
-No. La capa física y el MAC de NB-IoT en la estación base son de OAI (rama `develop-nb-iot`, archivos `*_NB_IoT.c`) y el núcleo es Open5GS (se usan 7 de sus binarios, el EPC). Lo propio es integrarlos: compilación reproducible, configuración desde un plan RF validado, aprovisionamiento (los YAML, el `entrypoint.sh` con TUN, NAT y reescritura de freeDiameter), reglas de radio, panel y firmware. Detalle: [`modificaciones-oai-open5gs.md`](../arquitectura/modificaciones-oai-open5gs.md).
+No. La capa física y el MAC de NB-IoT en la estación base son de OAI (rama `develop-nb-iot`, archivos `*_NB_IoT.c`) y el núcleo es Open5GS (se usan 7 de sus binarios, el EPC). Lo propio es integrarlos: compilación reproducible, configuración desde un plan RF validado, aprovisionamiento (los YAML, el `entrypoint.sh` con TUN, NAT y reescritura de freeDiameter), reglas de radio, panel y firmware. Detalle: [`modificaciones-oai-open5gs.md`](../../oai-patches.md).
 
 **¿Qué es Open5GS?**
 Una implementación libre en C del núcleo 4G y 5G. Aquí se usa solo el 4G (EPC): MME, HSS, SGW-C/U, PGW-C/U y PCRF, con MongoDB como base de suscriptores.
@@ -138,7 +138,7 @@ Es una rama de investigación de 2020 cuyo MAC tiene estado global (`UE_state_ma
 
 ## 6. Qué se modificó de Open5GS y OAI
 
-Detalle, tabla de cambios y cómo comprobarlos: [`modificaciones-oai-open5gs.md`](../arquitectura/modificaciones-oai-open5gs.md).
+Detalle, tabla de cambios y cómo comprobarlos: [`modificaciones-oai-open5gs.md`](../../oai-patches.md).
 
 > De Open5GS no se modificó código: se compiló la versión 2.7.5 tal cual y se **configuró** (siete archivos YAML y las direcciones de freeDiameter, adaptados a contenedores con IP fija, con PLMN 001/01 y con el SMF y el UPF de 5G configurados como PGW-C y PGW-U de 4G). Además se preparó el entorno del PGW-U: interfaz TUN y NAT. De OAI se modificó una sola cosa de código: se usa la rama `develop-nb-iot` en Ubuntu 16.04, se fija la versión de una dependencia (`protobuf-c`) en su script de instalación y se parte de su archivo de configuración de ejemplo, cambiando PLMN, banda, frecuencia, ganancia y direcciones. Al probarlo contra Open5GS apareció un fallo real: el decodificador S1AP de OAI rechaza un campo opcional (`Masked-IMEISV`) que Open5GS envía, lo que impediría completar el registro de un módulo real. La corrección es de una línea (`return -1` → `break`, omitir el campo ignorable como manda el estándar), está aplicada a la imagen mediante un script que falla si el código esperado no está, y se comprueba en el Laboratorio del panel.
 
@@ -165,7 +165,7 @@ OAI simula un único acceso aleatorio por arranque, por lo que el panel reinicia
 ## 8. Estado y trabajo futuro
 
 **¿Qué tan lejos está de funcionar con una SIM real?**
-Todo el software de la ruta S1/EPC funciona; falta (1) un USRP, (2) la autorización de RF y (3) probar que el módulo NB-IoT se registre, que es el punto con más incertidumbre por la antigüedad de la rama de OAI. Tabla completa en [`estado.md`](../proyecto/estado.md).
+Todo el software de la ruta S1/EPC funciona; falta (1) un USRP, (2) la autorización de RF y (3) probar que el módulo NB-IoT se registre, que es el punto con más incertidumbre por la antigüedad de la rama de OAI. Tabla completa en [`estado.md`](../../../CLAIMS.md).
 
 **¿Qué mejoraría el proyecto?**
 Medir la potencia con analizador de espectro, probar con módulo real, verificar PSM/eDRX y las optimizaciones CIoT, y evaluar la rama `nb-iot-ubuntu24` de OAI como alternativa.

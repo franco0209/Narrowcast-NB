@@ -50,5 +50,5 @@ En el panel: **Laboratorio → bloque RAN → «Interfaz radio (Uu)»**.
 - Las fórmulas y los umbrales son aproximaciones didácticas, no mediciones; la tarjeta lo dice.
 - Las bandas NB-IoT del SIM7080G (B1, B2, B3, B4, B5, B8, B12, B13, B18, B19, B20, B25, B26, B28, B66, B71 y B85) salen de listados de terceros (Waveshare, M5Stack, everythingrf), no de la hoja de datos oficial de SIMCom: pendiente de confirmar.
 - El modo de operación (in-band, guard-band o standalone) se deduce de `N_RB_DL`; OAI no lo expone.
-- Con radio real, `tx_gain` y la banda no se cambian desde aquí: los gobierna el plan RF ([`seguridad-rf.md`](../operacion/seguridad-rf.md)).
+- Con radio real, `tx_gain` y la banda no se cambian desde aquí: los gobierna el plan RF ([`seguridad-rf.md`](../../rf-safety.md)).
 

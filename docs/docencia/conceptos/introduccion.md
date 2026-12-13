@@ -69,7 +69,7 @@ Si la SIM tiene otra clave (una **SIM clonada**) o no está dada de alta (un **i
 | | **Reglas de seguridad de radio** (la radio nace apagada) |
 | | El **laboratorio** didáctico |
 
-Un detalle importante: **emitir en una banda celular sin permiso es ilegal** y puede interferir a servicios reales. Por eso la radio está apagada por defecto y solo se activa con un plan validado, confirmación humana, límite de tiempo y registro de cada sesión ([`seguridad-rf.md`](../operacion/seguridad-rf.md)).
+Un detalle importante: **emitir en una banda celular sin permiso es ilegal** y puede interferir a servicios reales. Por eso la radio está apagada por defecto y solo se activa con un plan validado, confirmación humana, límite de tiempo y registro de cada sesión ([`seguridad-rf.md`](../../rf-safety.md)).
 
 ## 7. Real y simulado
 
@@ -123,9 +123,9 @@ Elige según lo que quieras conseguir; cada tema está en un solo documento.
 | **Probar la red sin hardware** | [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) → [`implementacion.md`](../laboratorio/implementacion.md) → [`radio-nbiot.md`](../laboratorio/radio-nbiot.md) |
 | **Entender los conceptos a fondo** | [`fundamentos.md`](fundamentos.md) (NB-IoT, SIM, SDR, glosario, ejercicios) |
 | **Ver cómo está construido** | [`vision-general.md`](../arquitectura/vision-general.md) → [`integracion.md`](../arquitectura/integracion.md) → [`open5gs.md`](../arquitectura/open5gs.md) y [`oai.md`](../arquitectura/oai.md) |
-| **Saber qué se modificó de Open5GS y OAI** | [`modificaciones-oai-open5gs.md`](../arquitectura/modificaciones-oai-open5gs.md) |
-| **Emitir radio de verdad** | [`seguridad-rf.md`](../operacion/seguridad-rf.md) → [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) |
-| **Saber qué está hecho y qué falta** | [`estado.md`](../proyecto/estado.md) |
+| **Saber qué se modificó de Open5GS y OAI** | [`modificaciones-oai-open5gs.md`](../../oai-patches.md) |
+| **Emitir radio de verdad** | [`seguridad-rf.md`](../../rf-safety.md) → [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) |
+| **Saber qué está hecho y qué falta** | [`estado.md`](../../../CLAIMS.md) |
 | **Resolver una duda rápida** | [`preguntas-frecuentes.md`](../operacion/preguntas-frecuentes.md) |
 
-Una convención a tener presente al leer el código citado: las marcas **[leído]**, **[estándar]**, **[observación]** y **[sin verificar]** indican de dónde sale cada afirmación y qué tan firme es ([`vision-general.md`](../arquitectura/vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita)). Lo que **no** se ha probado con hardware real está marcado como *sin verificar*; el estado completo está en [`estado.md`](../proyecto/estado.md).
+Una convención a tener presente al leer el código citado: las marcas **[leído]**, **[estándar]**, **[observación]** y **[sin verificar]** indican de dónde sale cada afirmación y qué tan firme es ([`vision-general.md`](../arquitectura/vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita)). Lo que **no** se ha probado con hardware real está marcado como *sin verificar*; el estado completo está en [`estado.md`](../../../CLAIMS.md).

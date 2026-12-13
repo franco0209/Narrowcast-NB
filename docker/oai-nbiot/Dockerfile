@@ -29,7 +29,7 @@ RUN . ./oaienv && cd cmake_targets \
     && rm -rf /var/lib/apt/lists/* /opt/oai/.git
 
 # CORRECCION de OAI (unica modificacion de codigo): el decodificador S1AP descarta el Initial Context Setup Request si trae
-# el IE Masked-IMEISV (id 192) que Open5GS envia; se omite ese IE en vez de devolver error. Ver docs/modificaciones-oai-open5gs.md.
+# el IE Masked-IMEISV (id 192) que Open5GS envia; se omite ese IE en vez de devolver error. Ver docs/oai-patches.md.
 COPY patch-s1ap.py /tmp/patch-s1ap.py
 RUN python3 /tmp/patch-s1ap.py \
     && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \
@@ -37,7 +37,7 @@ RUN python3 /tmp/patch-s1ap.py \
 
 # CORRECCION de OAI: el MIB-NB anunciaba eutra-CRS-SequenceInfo = 8 (fijo, con un TODO), que no corresponde al PRB 22
 # donde la capa fisica pone el ancla NB-IoT. Se calcula segun TS 36.213 Tabla 16.0-1 (25 PRB -> 26). Capa aparte para
-# no recompilar OAI entero. Ver docs/arquitectura/modificaciones-oai-open5gs.md.
+# no recompilar OAI entero. Ver docs/oai-patches.md.
 COPY patch-nbiot-mib.py /tmp/patch-nbiot-mib.py
 RUN python3 /tmp/patch-nbiot-mib.py \
     && cd cmake_targets/lte_build_oai/build && (make -j2 lte-softmodem > /tmp/make.log 2>&1 || { tail -n 30 /tmp/make.log; exit 1; }) \

@@ -1,5 +1,7 @@
 # Qué modificamos de Open5GS y OAI para integrarlos (y qué no)
 
+> **Histórico.** La versión vigente es [`oai-patches.md`](../../oai-patches.md): el parche del MIB-NB de §6.1 no tenía efecto y se añadieron dos correcciones.
+
 Este documento responde a la pregunta «¿qué cambiaron de Open5GS y de OpenAirInterface para que funcionen en el proyecto?». Está hecho comparando **nuestros archivos contra los originales de cada proyecto**, tal como vienen dentro de las imágenes Docker. No incluye nuestra aplicación (panel, simulador), solo lo que toca a Open5GS y OAI.
 
 Versiones: **Open5GS v2.7.5** (commit `7dfd9a39649700c24c22f1978ed7a35541a72cca`) y **OpenAirInterface rama `develop-nb-iot`** (commit `677bbab27b0d1d3ca0ad54e7c32748dc64a0a690`).

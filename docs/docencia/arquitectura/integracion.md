@@ -1,6 +1,6 @@
 # Cómo se integran Narrowcast-NB, OAI y Open5GS
 
-Narrowcast-NB no reimplementa una red celular: integra dos proyectos de código abierto y añade lo que ninguno trae. Este documento explica qué es propio y qué es de terceros, en qué puntos se tocan los tres y cómo viaja un registro y un dato de punta a punta, con las funciones que intervienen. El detalle de cada proyecto está en [`open5gs.md`](open5gs.md) y [`oai.md`](oai.md); lo que se cambió, en [`modificaciones-oai-open5gs.md`](modificaciones-oai-open5gs.md); el código propio, en [`codigo-propio.md`](codigo-propio.md).
+Narrowcast-NB no reimplementa una red celular: integra dos proyectos de código abierto y añade lo que ninguno trae. Este documento explica qué es propio y qué es de terceros, en qué puntos se tocan los tres y cómo viaja un registro y un dato de punta a punta, con las funciones que intervienen. El detalle de cada proyecto está en [`open5gs.md`](open5gs.md) y [`oai.md`](oai.md); lo que se cambió, en [`modificaciones-oai-open5gs.md`](../../oai-patches.md); el código propio, en [`codigo-propio.md`](codigo-propio.md).
 
 ## La idea central: qué es nuestro y qué es de terceros
 

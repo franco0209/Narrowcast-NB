@@ -1,6 +1,6 @@
 # Panel de control: diseño técnico
 
-El panel es la interfaz única del proyecto: desde el navegador se ven el estado de la red, se dan de alta las SIM, se entiende el núcleo y el eNB, se controla la radio y se observa el dispositivo. Este documento describe cómo está hecho. Para qué hace cada módulo de cara al usuario, ver el [README](../../README.md).
+El panel es la interfaz única del proyecto: desde el navegador se ven el estado de la red, se dan de alta las SIM, se entiende el núcleo y el eNB, se controla la radio y se observa el dispositivo. Este documento describe cómo está hecho. Para qué hace cada módulo de cara al usuario, ver el [README](../../../README.md).
 
 URL: <http://127.0.0.1:8080> (servicio `app`, contenedor `nb-app`, IP `10.44.0.6`; solo escucha en `127.0.0.1`).
 

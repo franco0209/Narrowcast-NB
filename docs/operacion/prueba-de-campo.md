@@ -1,6 +1,6 @@
 # Prueba de campo: eNB OAI NB-IoT con USRP real y un módulo comercial
 
-Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qué se ha conseguido hasta ahora. Las reglas de emisión están en [`seguridad-rf.md`](seguridad-rf.md) y se aplican siempre: plan RF completo, autorización escrita, barrido el mismo día, ganancia mínima y corte automático.
+Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qué se ha conseguido hasta ahora. Las reglas de emisión están en [`seguridad-rf.md`](../rf-safety.md) y se aplican siempre: plan RF completo, autorización escrita, barrido el mismo día, ganancia mínima y corte automático.
 
 ## Estado (2026-12-10): todavía no hay registro por radio
 
@@ -11,7 +11,7 @@ Cómo montar la prueba con radio real **en cualquier laptop**, paso a paso, y qu
 | Módulo LilyGO T-SIM7000G controlado por AT | Listo ([`firmware/t-sim7000g-micropython`](../../firmware/t-sim7000g-micropython/README.md)) |
 | Procedimiento seguro de emisión (barrido, plan, corte, registro, vigía, apagado) | Listo ([`scripts/campo/`](../../scripts/campo)) |
 | eNB OAI en el aire de forma estable | **Sí en la PC de laboratorio** (sesión 6: 300 s, 75 muestras tardías). En la laptop de pruebas (ThinkPad T470p, 4 CPU, Ethernet 1 GbE) OAI aborta a los pocos segundos |
-| **El módulo encuentra la celda** | **Pendiente**: en la sesión 6 se quedó buscando (`+CEREG: 2,2`, `NO SERVICE`). Se corrigió el MIB-NB de OAI ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)); el sospechoso principal es la generación de NPSS/NSSS en OAI |
+| **El módulo encuentra la celda** | **Pendiente**: en la sesión 6 se quedó buscando (`+CEREG: 2,2`, `NO SERVICE`). Se corrigió el MIB-NB de OAI ([modificaciones §6.1](../oai-patches.md)); después se hallaron y corrigieron dos errores del SIB1-NB y el MIB-NB ([parches](../oai-patches.md)), **sin probar al aire** |
 
 Once sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registradas en `data/logs/rf-sessions.csv`):
 
@@ -22,12 +22,14 @@ Once sesiones (930/885 MHz, banda 8, ganancia 0, barrido previo libre, registrad
 | 3 | 10 MHz, gobernador *performance*, búferes de red 32 MB | `got 14808 of 15360`, OAI sale |
 | 4 | **5 MHz** (`n_rb_dl: 25`) | `got 1560 of 7680`, OAI sale |
 | 5 | 5 MHz y estados de reposo C1-C10 desactivados | `got 644 of 7680`, OAI sale |
-| 6 | **PC de laboratorio**, 5 MHz, PLMN 999/70 de la SIM | OAI estable los 300 s; S1 Setup a los 3 s y el MME marca el eNB como NB-IoT; el módem no encuentra la celda (`+CEREG: 2,2`: no llega a sincronizar). Se corrigió un error del MIB-NB de OAI, pero ese error afecta después de la sincronización, así que probablemente no es la causa |
-| 7 | Imagen con el MIB-NB corregido | OAI sale a los 9 s (1438 muestras tardías, `got 3332 of 7680`); el módem no llegó a sondearse |
+| 6 | **PC de laboratorio**, 5 MHz, PLMN 999/70 de la SIM | OAI estable los 300 s; S1 Setup a los 3 s y el MME marca el eNB como NB-IoT; el módem no se registra (`NO SERVICE`): 15 sondeos con `+CEREG: 2,2` y `CSQ 99`, y **12 con `2,0` y `CSQ 24`** (midió señal; sin interpretar hasta ver el orden en `modem.log`). Después se intentó corregir el MIB-NB |
+| 7 | Imagen con el parche del MIB-NB (sin efecto, ver abajo) | OAI sale a los 9 s (1438 muestras tardías, `got 3332 of 7680`); el módem no llegó a sondearse |
 | 8 | Repetición | OAI aguanta 170 s y sale con el mismo error; el módem queda en `+CEREG: 2,0` y `CSQ 99` (no mide señal) |
 | 9 | Ganancia TX 15 dB | OAI sale a los 11 s (1419 tardías) |
 | 10 | Ganancia TX 15 dB | OAI sale a los 10 s (1828 tardías) |
 | 11 | Imagen **anterior** al parche, ganancia 25 dB | OAI sale a los 84 s (4511 tardías): el parche no es la causa de las caídas; el módem sigue en `2,0`, `CSQ 99` |
+
+**Corrección (2026-12-12):** en las sesiones 7 a 10 el parche del MIB-NB no tenía efecto y las 11 sesiones anunciaron banda 28 en el SIB1-NB. Ver [parches de OAI](../oai-patches.md).
 
 Conclusiones y siguientes pasos: [`conclusiones-campo.md`](conclusiones-campo.md).
 
@@ -41,8 +43,8 @@ Una captura **solo de recepción** a 7,68 MS/s durante 10 s no perdió ninguna m
 
 **Problemas conocidos de esta rama de OAI que afectan al campo:**
 1. **Tiempo real**: lo de arriba. Lo siguiente a probar es un PC con más núcleos y 10 GbE hacia el X300, o un USRP B210 por USB (el que usaron los autores de la rama).
-2. **Posición del canal NB-IoT fija en el código**: la capa física transmite el ancla en el PRB 22 (`RB_IoT_ID=22`). Con 25 PRB está en la rejilla; con 50 PRB no, por eso en campo solo se admiten 25. El MIB-NB anunciaba un `eutra-CRS-SequenceInfo` (8) que no correspondía a ese PRB: corregido ([modificaciones §6.1](../arquitectura/modificaciones-oai-open5gs.md)). Antes se interpretó el 8 como el PRB transmitido; era incorrecto.
-3. **Sin paging**: el manejador S1AP de `Paging` está vacío (ver [`../laboratorio/pruebas-oai.md`](../laboratorio/pruebas-oai.md), hallazgo 4).
+2. **Posición del canal NB-IoT fija en el código**: la capa física transmite el ancla en el PRB 22 (`RB_IoT_ID=22`). Con 25 PRB está en la rejilla; con 50 PRB no, por eso en campo solo se admiten 25. El MIB-NB anunciaba un `eutra-CRS-SequenceInfo` (8) que no correspondía a ese PRB: corregido el 2026-12-12, sin probar al aire ([modificaciones §6.1](../oai-patches.md)). Antes se interpretó el 8 como el PRB transmitido; era incorrecto.
+3. **Sin paging**: el manejador S1AP de `Paging` está vacío (ver [`../laboratorio/pruebas-oai.md`](../docencia/laboratorio/pruebas-oai.md), hallazgo 4).
 
 ## Atajo
 Todos los pasos de abajo están automatizados en [`scripts/campo/`](../../scripts/campo/README.md):
@@ -89,7 +91,7 @@ Luego **apagar y encender el X300**. No desconectarlo durante la grabación (por
 La celda y el núcleo deben usar la **red PLMN de la SIM** (los primeros dígitos de su IMSI: `AT+CIMI`). Dar de alta la SIM en la WebUI de Open5GS (<http://127.0.0.1:9999>) con su IMSI, K, OPc y AMF (vienen en la hoja del proveedor; no se pueden leer de la SIM). **Las claves no se guardan en Git.** Si el SQN del HSS va por detrás del de la SIM, el primer intento acaba en una resincronización automática: es normal.
 
 ## 4. Plan RF
-`cp rf-plan.example.yaml data/rf-plan.yaml` y completarlo. Además de los campos de [`seguridad-rf.md`](seguridad-rf.md):
+`cp rf-plan.example.yaml data/rf-plan.yaml` y completarlo. Además de los campos de [`seguridad-rf.md`](../rf-safety.md):
 
 ```yaml
 mcc: "999"          # red de la SIM

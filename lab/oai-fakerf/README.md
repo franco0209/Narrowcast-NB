@@ -1,7 +1,7 @@
 # OAI con radio falsa: probar el eNB NB-IoT sin USRP
 
 Ejercita el **MAC, RRC, RLC, PDCP, S1AP y GTP-U reales de OpenAirInterface** contra el **MME real de Open5GS**, sin hardware.
-**No** prueba la capa física (la «radio» entrega ruido, no una señal NB-IoT). Resultados y hallazgos: [`docs/laboratorio/pruebas-oai.md`](../../docs/laboratorio/pruebas-oai.md).
+**No** prueba la capa física (la «radio» entrega ruido, no una señal NB-IoT). Resultados y hallazgos: [`docs/docencia/laboratorio/pruebas-oai.md`](../../docs/docencia/laboratorio/pruebas-oai.md).
 
 | Archivo | Qué hace |
 |---|---|
@@ -22,7 +22,7 @@ python3 lab/oai-fakerf/drive.py foco-01 60 [imeisv]         # OBSOLETO (ver nota
 docker rm -f oai-dev                                        # al terminar: libera el disco
 ```
 
-**Nota:** `drive.py` es el conductor de la primera versión de estas pruebas. Importa `simlab.s1`, módulo que se eliminó cuando el Laboratorio pasó a usar solo OAI, y la dependencia `pycrate` ya no está en `app/requirements.txt`, así que **ya no funciona**. Se conserva como referencia histórica; el flujo vigente es el escenario «Registrar nodo» del Laboratorio (`app/simlab/oai.py` + `nas.py`), descrito en [`docs/laboratorio/implementacion.md`](../../docs/laboratorio/implementacion.md).
+**Nota:** `drive.py` es el conductor de la primera versión de estas pruebas. Importa `simlab.s1`, módulo que se eliminó cuando el Laboratorio pasó a usar solo OAI, y la dependencia `pycrate` ya no está en `app/requirements.txt`, así que **ya no funciona**. Se conserva como referencia histórica; el flujo vigente es el escenario «Registrar nodo» del Laboratorio (`app/simlab/oai.py` + `nas.py`), descrito en [`docs/docencia/laboratorio/implementacion.md`](../../docs/docencia/laboratorio/implementacion.md).
 Si repites la prueba para el mismo IMSI, reinicia antes `nb-mme` (arrastra el IMEISV de intentos anteriores).
 
 ## Plano de datos con radio falsa

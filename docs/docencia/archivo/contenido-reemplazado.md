@@ -13,7 +13,7 @@ Bloques que se **sacaron de su lugar original porque repetían información que 
 
 - **Origen:** `conceptos/fundamentos.md`
 - **Motivo:** Misma tabla (función, binario, YAML, papel) que `arquitectura.md` §3, que además incluye las interfaces.
-- **Versión vigente:** [`arquitectura/arquitectura.md`](../arquitectura/arquitectura.md) §3
+- **Versión vigente:** [`arquitectura/arquitectura.md`](../../arquitectura/arquitectura.md) §3
 
 | Función | Proceso | Configuración propia | Qué hace en el proyecto |
 |---|---|---|---|
@@ -30,7 +30,7 @@ Bloques que se **sacaron de su lugar original porque repetían información que 
 
 - **Origen:** `conceptos/fundamentos.md`
 - **Motivo:** Misma tabla de capas que `arquitectura.md` §4.
-- **Versión vigente:** [`arquitectura/arquitectura.md`](../arquitectura/arquitectura.md) §4
+- **Versión vigente:** [`arquitectura/arquitectura.md`](../../arquitectura/arquitectura.md) §4
 
 | Capa | Función en el eNB |
 |---|---|
@@ -50,7 +50,7 @@ Bloques que se **sacaron de su lugar original porque repetían información que 
 
 - **Origen:** `arquitectura/integracion-oai-open5gs.md`
 - **Motivo:** Misma información que la tabla de `arquitectura.md` §3.
-- **Versión vigente:** [`arquitectura/arquitectura.md`](../arquitectura/arquitectura.md) §3
+- **Versión vigente:** [`arquitectura/arquitectura.md`](../../arquitectura/arquitectura.md) §3
 
 | Servicio compose | Binario | Archivo de config propio |
 |---|---|---|
@@ -89,7 +89,7 @@ Bloques que se **sacaron de su lugar original porque repetían información que 
 
 - **Origen:** `operacion/panel.md`
 - **Motivo:** Misma tabla que `codigo-por-dentro.md` §5.6; el detalle adicional de este texto se incorporó allí.
-- **Versión vigente:** [`arquitectura/codigo-por-dentro.md`](../arquitectura/codigo-por-dentro.md) §5.6
+- **Versión vigente:** [`arquitectura/codigo-por-dentro.md`](../../arquitectura/codigo-por-dentro.md) §5.6
 
 | Archivo | Rol |
 |---|---|
@@ -114,7 +114,7 @@ Bloques que se **sacaron de su lugar original porque repetían información que 
 
 Solo el **EPC 4G**, porque la rama NB-IoT de OAI habla S1AP (4G). Las funciones 5G se compilan pero no se arrancan.
 
-Tabla de funciones, binarios y archivos de configuración: ver [`arquitectura.md` §3](../arquitectura/arquitectura.md#3-open5gs-qué-partes-se-usan) (MME, HSS, SGW-C/U, PGW-C/U y PCRF).
+Tabla de funciones, binarios y archivos de configuración: ver [`arquitectura.md` §3](../../arquitectura/arquitectura.md#3-open5gs-qué-partes-se-usan) (MME, HSS, SGW-C/U, PGW-C/U y PCRF).
 
 Dato curioso útil: en modo EPC, Open5GS reutiliza los programas 5G `smfd` y `upfd` para hacer de PGW-C y PGW-U. Lo que decide el rol es la configuración (`gtpc`/`freeDiameter` en vez de `sbi`).
 
@@ -125,7 +125,7 @@ Dato curioso útil: en modo EPC, Open5GS reutiliza los programas 5G `smfd` y `up
 - Los protocolos están en bibliotecas propias: S1AP, NAS, GTP, PFCP, Diameter (con **freeDiameter**) y criptografía (Milenage).
 - Los suscriptores se leen de **MongoDB** en cada procedimiento, de modo que un suscriptor nuevo vale sin reiniciar.
 
-Referencia de funciones y archivos: [`integracion-oai-open5gs.md` §2](../arquitectura/integracion-oai-open5gs.md).
+Referencia de funciones y archivos: [`integracion-oai-open5gs.md` §2](../../arquitectura/integracion-oai-open5gs.md).
 
 ### 6.4 Lo que hace el proyecto sobre Open5GS (sin modificar su código)
 
@@ -172,7 +172,7 @@ Los tipos de evento del MME están en `src/mme/mme-event.h` [leído]: `MME_EVENT
 3. **Generar la configuración desde el plan RF** (`scripts/oai-enb-start.sh`): banda, frecuencia y ganancia se toman del plan validado, se calcula el desplazamiento de subida según la banda y se lanza `lte-softmodem`.
 4. **Proteger la emisión**: el eNB solo arranca desde el panel con plan válido y autorización.
 
-Hallazgo para contar: una versión inicial del script trataba `tx_gain` como atenuación (`90 − tx_gain`), lo que habría pedido casi la máxima potencia con un valor "seguro". Leyendo el código de OAI se comprobó que `tx_gain` llega tal cual a `set_tx_gain` de UHD como **ganancia**, y se corrigió. Sigue pendiente medir la potencia real con un analizador de espectro. Detalle en [`integracion-oai-open5gs.md` §3.5](../arquitectura/integracion-oai-open5gs.md).
+Hallazgo para contar: una versión inicial del script trataba `tx_gain` como atenuación (`90 − tx_gain`), lo que habría pedido casi la máxima potencia con un valor "seguro". Leyendo el código de OAI se comprobó que `tx_gain` llega tal cual a `set_tx_gain` de UHD como **ganancia**, y se corrigió. Sigue pendiente medir la potencia real con un analizador de espectro. Detalle en [`integracion-oai-open5gs.md` §3.5](../../arquitectura/integracion-oai-open5gs.md).
 
 ### 7.5 srsRAN: el "eNB virtual" de pruebas
 
@@ -376,11 +376,11 @@ Pestañas: Resumen (mapa animado), Suscriptores, Núcleo, eNB, Radio, Dispositiv
 
 ## 13. Qué está verificado y qué no
 
-La tabla de estado está en [`verificacion.md`](../referencia/verificacion.md). En resumen: la parte de software está implementada y validada hasta donde se puede sin hardware; falta la prueba con USRP, SIM y módulo reales.
+La tabla de estado está en [`verificacion.md`](../../referencia/verificacion.md). En resumen: la parte de software está implementada y validada hasta donde se puede sin hardware; falta la prueba con USRP, SIM y módulo reales.
 
 ## 15. Preguntas recurrentes
 
-Las preguntas frecuentes sobre el proyecto están reunidas en [`preguntas-recurrentes.md`](../referencia/preguntas-recurrentes.md).
+Las preguntas frecuentes sobre el proyecto están reunidas en [`preguntas-recurrentes.md`](../../referencia/preguntas-recurrentes.md).
 
 
 ---
@@ -397,7 +397,7 @@ Pestaña **Laboratorio** (`web/src/tabs/Lab.tsx`, `web/src/lab/`) más el servic
 
 **Piezas del servidor (`app/simlab/`)**
 
-Tabla de archivos de `app/simlab/` (rol, hilos y mecanismo de cada uno): ver [`codigo-por-dentro.md` §5.6](../arquitectura/codigo-por-dentro.md#56-laboratorio-nodo-de-riego-sobre-oai--open5gs-reales).
+Tabla de archivos de `app/simlab/` (rol, hilos y mecanismo de cada uno): ver [`codigo-por-dentro.md` §5.6](../../arquitectura/codigo-por-dentro.md#56-laboratorio-nodo-de-riego-sobre-oai--open5gs-reales).
 
 **Del lado de OAI** (`lab/oai-fakerf/`, ver su README): radio falsa, inyector (`inject.c`: comandos `SC`, `UT`, `UC`, `RC` y el puerto de datos 9101) y relevo de bajada (`OAI_RELAY_DL`) que `prepare.sh` instala en el contenedor `nb-oai-lab`.
 
@@ -472,10 +472,10 @@ El plano de control **no interviene** en los datos: por eso el registro del núc
 
 ## 7. Qué está verificado y qué no
 
-Ver la tabla única de estado en [`verificacion.md`](../referencia/verificacion.md).
+Ver la tabla única de estado en [`verificacion.md`](../../referencia/verificacion.md).
 
 ---
 
 ## 8. Preguntas recurrentes
 
-Ver [`preguntas-recurrentes.md`](../referencia/preguntas-recurrentes.md) (secciones 1, 2 y 8).
+Ver [`preguntas-recurrentes.md`](../../referencia/preguntas-recurrentes.md) (secciones 1, 2 y 8).

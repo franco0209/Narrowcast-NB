@@ -1,6 +1,6 @@
 # El código propio
 
-Lo que escribió este proyecto, componente por componente: orquestación, aprovisionamiento, traducción del plan RF, panel, firmware y scripts. Cada apartado dice qué hace y, donde importa, cómo trabaja por dentro (hilos, comunicación). El Laboratorio tiene su propio documento: [`../laboratorio/implementacion.md`](../laboratorio/implementacion.md); las reglas de radio, [`../operacion/seguridad-rf.md`](../operacion/seguridad-rf.md).
+Lo que escribió este proyecto, componente por componente: orquestación, aprovisionamiento, traducción del plan RF, panel, firmware y scripts. Cada apartado dice qué hace y, donde importa, cómo trabaja por dentro (hilos, comunicación). El Laboratorio tiene su propio documento: [`../laboratorio/implementacion.md`](../laboratorio/implementacion.md); las reglas de radio, [`../operacion/seguridad-rf.md`](../../rf-safety.md).
 
 ## Orquestación (`compose.yaml` + Dockerfiles)
 
@@ -26,7 +26,7 @@ La plantilla viene de la de ejemplo de OAI. Se fijan PLMN `001/01`, TAC `1` (deb
 
 ## Seguridad de radio
 
-Las barreras de emisión (plan RF, confirmación, corte y registro) están en [`seguridad-rf.md`](../operacion/seguridad-rf.md).
+Las barreras de emisión (plan RF, confirmación, corte y registro) están en [`seguridad-rf.md`](../../rf-safety.md).
 
 ## Panel (`app/main.py`)
 

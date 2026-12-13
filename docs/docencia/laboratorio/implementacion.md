@@ -1,6 +1,6 @@
 # Cómo se implementó el Laboratorio
 
-Este documento cuenta **cómo se construyó** el Laboratorio del panel: qué problema resolvía, qué arquitectura se eligió, qué obstáculos aparecieron y cómo se resolvieron, y qué está verificado y qué no. Para usarlo, ver [`guide/04-laboratorio.md`](../guide/04-laboratorio.md); para la radio NB-IoT de la celda y su modelo, [`radio-nbiot.md`](radio-nbiot.md); para lo que se cambió en OAI, [`modificaciones-oai-open5gs.md`](../arquitectura/modificaciones-oai-open5gs.md) §5; para los resultados de las pruebas de OAI, [`pruebas-oai.md`](pruebas-oai.md).
+Este documento cuenta **cómo se construyó** el Laboratorio del panel: qué problema resolvía, qué arquitectura se eligió, qué obstáculos aparecieron y cómo se resolvieron, y qué está verificado y qué no. Para usarlo, ver [`guide/04-laboratorio.md`](../../guide/04-laboratorio.md); para la radio NB-IoT de la celda y su modelo, [`radio-nbiot.md`](radio-nbiot.md); para lo que se cambió en OAI, [`modificaciones-oai-open5gs.md`](../../oai-patches.md) §5; para los resultados de las pruebas de OAI, [`pruebas-oai.md`](pruebas-oai.md).
 
 ---
 

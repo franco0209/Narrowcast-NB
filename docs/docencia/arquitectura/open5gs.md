@@ -1,6 +1,6 @@
 # Open5GS: qué se usa, cómo funciona por dentro y qué función interviene en cada paso
 
-Open5GS es el núcleo de red (EPC 4G) del proyecto. Este documento va de lo general a lo concreto: qué es y qué parte se usa, sus interfaces y el procedimiento de registro, cómo está organizado su código y cómo trabajan sus procesos, hilos y colas, y qué función atiende cada paso. Las convenciones **[leído]**, **[estándar]**, **[observación]** y cómo comprobarlas en el código están en [`vision-general.md`](vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita). Lo que el proyecto modificó (nada del código) está en [`modificaciones-oai-open5gs.md`](modificaciones-oai-open5gs.md) §3.
+Open5GS es el núcleo de red (EPC 4G) del proyecto. Este documento va de lo general a lo concreto: qué es y qué parte se usa, sus interfaces y el procedimiento de registro, cómo está organizado su código y cómo trabajan sus procesos, hilos y colas, y qué función atiende cada paso. Las convenciones **[leído]**, **[estándar]**, **[observación]** y cómo comprobarlas en el código están en [`vision-general.md`](vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita). Lo que el proyecto modificó (nada del código) está en [`modificaciones-oai-open5gs.md`](../../oai-patches.md) §3.
 
 ## Qué es
 
