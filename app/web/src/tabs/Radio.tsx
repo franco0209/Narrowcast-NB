@@ -110,6 +110,7 @@ export default function Radio() {
               </div>
               <p className="muted small">Son valores de ejemplo. La portadora definitiva sale del barrido de espectro.</p>
             </details>
+            <p className="muted small">Red de la celda {plan.mcc || "001"}/{plan.mnc || "01"}, {plan.n_rb_dl || "25"} PRB. Debe coincidir con la SIM; se cambia a mano en <code>data/rf-plan.yaml</code> y el panel la conserva.</p>
           </Card>
           <Card title={<span className="step-h"><i>2</i>Conexión y potencia</span>}>
             <div className="seg">{[["cable", "Cable con atenuador"], ["antena", "Antena"]].map(([v, t]) => <button key={v} className={plan.modo === v ? "sel" : ""} onClick={() => edit({ modo: v })}>{t}</button>)}</div>

@@ -17,7 +17,6 @@ from typing import Optional
 import docker
 import markdown
 import paho.mqtt.client as mqtt
-import yaml
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -38,6 +37,7 @@ PLAN_FILE = DATA_DIR / "rf-plan.yaml"
 SESSIONS_CSV = DATA_DIR / "logs" / "rf-sessions.csv"
 PLAN_KEYS = ["band", "earfcn", "dl_freq_hz", "ul_freq_hz", "tx_gain", "modo", "atenuacion_db",
              "duracion_max_s", "portadora_libre", "antena_autorizada", "autorizado_por"]
+NET_KEYS = ["mcc", "mnc", "n_rb_dl"]   # los usa oai-enb-start.sh; el panel los muestra, no los edita
 
 app = FastAPI(title="Narrowcast-NB")
 loop: asyncio.AbstractEventLoop
@@ -119,11 +119,28 @@ def radio_state():
     return {"running": radio["running"], "started": radio["started"], "deadline": radio["deadline"]}
 
 
+def _plan_split(rest: str):
+    """Separa «valor  # comentario» como los scripts (rf-check.sh, oai-enb-start.sh): texto literal, sin YAML
+    (YAML convierte «no» en False y «01» en 1). Devuelve (valor sin comillas, comentario con su #)."""
+    rest = rest.strip()
+    if rest.startswith('"') and rest.find('"', 1) > 0:
+        end = rest.find('"', 1)
+        value, tail = rest[1:end], rest[end + 1:]
+    else:
+        i = rest.find("#")
+        value, tail = (rest[:i], rest[i:]) if i >= 0 else (rest, "")
+    i = tail.find("#")
+    return value.strip(), (tail[i:] if i >= 0 else "")
+
+
 def read_plan() -> dict:
-    if not PLAN_FILE.exists():
-        return {k: "" for k in PLAN_KEYS}
-    raw = yaml.safe_load(PLAN_FILE.read_text(encoding="utf-8")) or {}
-    return {k: ("" if raw.get(k) is None else str(raw.get(k))) for k in PLAN_KEYS}
+    vals = {}
+    if PLAN_FILE.exists():
+        for line in PLAN_FILE.read_text(encoding="utf-8").splitlines():
+            m = re.match(r"^([a-z_]+):(.*)$", line)
+            if m and m.group(1) not in vals:
+                vals[m.group(1)] = _plan_split(m.group(2))[0]
+    return {k: vals.get(k, "") for k in PLAN_KEYS + NET_KEYS}
 
 
 def run_checks() -> dict:
@@ -149,7 +166,7 @@ def log_session(result: str, real_s: float, note: str = ""):
         start = radio["started"] or time.time()
         w.writerow([datetime.fromtimestamp(start, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                     plan["band"], plan["earfcn"], plan["modo"], plan["tx_gain"], plan["duracion_max_s"],
-                    round(real_s), "panel", f"{result} {note}".strip()])
+                    round(real_s), "panel", f"{result} {note} (red {plan['mcc'] or '001'}/{plan['mnc'] or '01'})".replace("  ", " ")])
 
 
 def stop_radio(reason: str):
@@ -176,12 +193,21 @@ def radio_get():
 def radio_plan_put(plan: dict):
     if radio["running"]:
         raise HTTPException(409, "No se puede editar el plan mientras se transmite")
-    lines = []
+    # Solo se reescriben las líneas de PLAN_KEYS; la red (NET_KEYS), otras claves y los comentarios quedan como estaban.
+    lines = PLAN_FILE.read_text(encoding="utf-8").splitlines() if PLAN_FILE.exists() else []
     for k in PLAN_KEYS:
+        if k not in plan:
+            continue
         v = str(plan.get(k, "")).strip().replace("\n", " ")
-        if v and re.search(r"[:#]", v):
+        if v and re.search(r"[:#\"]", v):
             v = '"' + v.replace('"', "'") + '"'
-        lines.append(f"{k}: {v}")
+        for i, line in enumerate(lines):
+            if line.startswith(k + ":"):
+                comment = _plan_split(line[len(k) + 1:])[1]
+                lines[i] = f"{k}: {v}" + (f"  {comment}" if comment else "")
+                break
+        else:
+            lines.append(f"{k}: {v}")
     PLAN_FILE.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return radio_get()
 
