@@ -49,8 +49,8 @@ function Firmware({ node }: { node: NodeSnap }) {
   const callLines = new Set<number>(); if (act && a < 0) code.forEach((l, i) => { if (l.includes(act + "(") && !/^(void|float|int|bool)/.test(l)) callLines.add(i); });
   useEffect(() => { const box = boxRef.current, el = box?.querySelector(".ln.on") as HTMLElement | null; if (box && el) box.scrollTo({ top: Math.max(0, el.offsetTop - 60), behavior: "smooth" }); }, [act, a]);
   return (
-    <div className="card fw-card">
-      <div className="card-h"><div><h2>Firmware del ESP32</h2><span className="muted small">riego-nbiot.ino · C++ (Arduino). Se muestra para entender la lógica; aquí lo imita un programa Python con las mismas funciones.</span></div></div>
+    <details className="card fw-card fold">
+      <summary className="card-h"><div><h2>Firmware del ESP32</h2><span className="muted small">riego-nbiot.ino · C++ (Arduino), para docencia. Aquí lo imita un programa Python con las mismas funciones.</span></div></summary>
       <div className="fw-now">{fresh ? <><i className="dot-live" /> ejecutando <b>{act}()</b> — {last.text}</> : <span className="muted">en espera (el firmware corre cada segundo: lee sensores, decide y reporta)</span>}</div>
       <div className="code" ref={boxRef}>
         {code.map((l, i) => {
@@ -58,7 +58,7 @@ function Firmware({ node }: { node: NodeSnap }) {
           return <div key={i} className={`ln${on ? " on" : ""}`}><span className="no">{i + 1}</span><code>{hl(l) || " "}</code></div>;
         })}
       </div>
-    </div>
+    </details>
   );
 }
 
@@ -204,18 +204,18 @@ function Module({ node, busy, radio, sims }: { node: NodeSnap; busy: boolean; ra
         <table className="kv"><tbody>
           <tr><th>IMSI</th><td>{node.imsi}</td></tr><tr><th>IP (APN internet)</th><td>{node.ip || "—"}</td></tr>
           <tr><th>MQTT</th><td>{node.mqtt ? "conectado al broker" : "sin sesión"}</td></tr>
-          {radio && <tr><th>Señal (RSRP)</th><td className={radio.link.coverage ? "" : "bad-t"}>{radio.link.rsrp_dbm} dBm · {ceName(radio.link.ce)} · a {radio.link.dist_m >= 1000 ? (radio.link.dist_m / 1000).toFixed(1) + " km" : radio.link.dist_m + " m"} en B{radio.link.band}</td></tr>}
+          {radio && <tr><th>Señal (RSRP, modelada)</th><td className={radio.link.coverage ? "" : "bad-t"}>{radio.link.rsrp_dbm} dBm · {ceName(radio.link.ce)} · a {radio.link.dist_m >= 1000 ? (radio.link.dist_m / 1000).toFixed(1) + " km" : radio.link.dist_m + " m"} en B{radio.link.band}</td></tr>}
           {node.reason && <tr><th>Motivo</th><td className="bad-t">{node.reason}</td></tr>}
         </tbody></table>
         <SimTests node={node} busy={busy} sims={sims} />
       </div>
-      <div className="card">
-        <div className="card-h"><h2>Consola AT</h2><span className="muted small">ESP32 ⇄ módulo por UART</span></div>
+      <details className="card fold">
+        <summary className="card-h"><h2>Consola AT</h2><span className="muted small">ESP32 ⇄ módulo por UART · {node.at.length} órdenes</span></summary>
         <div className="at-con" ref={con}>
           {node.at.length === 0 && <span className="muted">Sin actividad: registra el nodo para ver cómo el ESP32 configura el módulo.</span>}
           {node.at.map((a, i) => <div key={i} className={a.ok ? "" : "bad-t"}><span className="at-c">&gt; {a.cmd}</span>{a.resp && <span className="at-r">{a.resp}</span>}</div>)}
         </div>
-      </div>
+      </details>
       <div className="card">
         <div className="card-h"><h2>Configuración del firmware</h2></div>
         <table className="kv"><tbody>
