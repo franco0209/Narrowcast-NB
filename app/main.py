@@ -18,10 +18,12 @@ import docker
 import markdown
 import paho.mqtt.client as mqtt
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 from pymongo import MongoClient
+
+import labcap
 
 os.umask(0)  # los archivos de data/ quedan editables desde el host
 
@@ -61,6 +63,7 @@ async def startup():
     threading.Thread(target=lab_bridge, name="lab-bridge", daemon=True).start()
     threading.Thread(target=oai_watchdog, name="oai-watchdog", daemon=True).start()
     threading.Thread(target=radio_watchdog, name="radio-watchdog", daemon=True).start()
+    threading.Thread(target=capture_loop, name="capture", daemon=True).start()
 
 
 def broadcast(event: dict):
@@ -746,6 +749,116 @@ def lab_corelog(since: float, until: float = 0, imsi: str = ""):
     return {"lines": out[-250:]}
 
 
+# ------------------------------------------------- Laboratorio: testigo de red (captura del puente Docker)
+LABCAP_DIR = DATA_DIR / "labcap"
+CAP_CONTAINER, CAP_NET, CAP_KEEP, CAP_MAX_BYTES = "nb-labcap", "narrowcast-nb-core", 5, 200 * 1024 * 1024
+cap = {"file": None, "reader": None, "since": None, "error": "", "seq": 0}
+cap_buf: deque = deque(maxlen=5000)
+cap_lock = threading.Lock()
+
+
+def _host_path(cl, inside: Path) -> str:
+    """Ruta en el equipo de un directorio montado en este contenedor (docker run necesita la del equipo)."""
+    me = cl.containers.get(os.environ.get("HOSTNAME", "nb-app"))
+    for m in me.attrs.get("Mounts", []):
+        if str(inside).startswith(m["Destination"]):
+            return m["Source"] + str(inside)[len(m["Destination"]):]
+    raise RuntimeError(f"{inside} no está montado desde el equipo")
+
+
+def capture_running() -> bool:
+    try:
+        return docker.from_env().containers.get(CAP_CONTAINER).status == "running"
+    except Exception:
+        return False
+
+
+def capture_start(force_new: bool = False):
+    """Arranca tcpdump sobre el puente de la red del proyecto (en un contenedor con la imagen del núcleo, que ya lo trae).
+    Escribe data/labcap/cap-<fecha>.pcap; el panel lo lee mientras crece."""
+    with cap_lock:
+        cl = docker.from_env()
+        try:
+            c = cl.containers.get(CAP_CONTAINER)
+            if c.status == "running" and cap["file"] and not force_new:
+                return
+            c.remove(force=True)
+        except docker.errors.NotFound:
+            pass
+        try:
+            net = cl.networks.get(CAP_NET)
+            br = (net.attrs.get("Options") or {}).get("com.docker.network.bridge.name") or "br-" + net.id[:12]
+            image = cl.containers.get("nb-mme").attrs["Config"]["Image"]
+            LABCAP_DIR.mkdir(parents=True, exist_ok=True)
+            name = time.strftime("cap-%Y%m%d-%H%M%S.pcap", time.gmtime())
+            cl.containers.run(image, entrypoint="tcpdump", command=["-i", br, "-U", "-s", "0", "-w", f"/out/{name}", labcap.BPF],
+                              name=CAP_CONTAINER, network_mode="host", cap_add=["NET_RAW", "NET_ADMIN"], detach=True, auto_remove=True,
+                              volumes={_host_path(cl, LABCAP_DIR): {"bind": "/out", "mode": "rw"}})
+            cap.update(file=LABCAP_DIR / name, reader=labcap.PcapReader(LABCAP_DIR / name), since=time.time(), error="")
+            for old in sorted(LABCAP_DIR.glob("cap-*.pcap"))[:-CAP_KEEP]:     # solo las capturas propias del panel
+                old.unlink(missing_ok=True)
+        except Exception as e:
+            cap["error"] = f"no se pudo iniciar la captura: {e}"
+            raise
+
+
+def capture_loop():
+    """Lee lo nuevo de la captura, lo decodifica y lo reenvía al navegador como eventos «cap»."""
+    while True:
+        time.sleep(0.4)
+        r = cap["reader"]
+        if not r:
+            continue
+        try:
+            for t, data, n in r.read():
+                for rec in labcap.decode(t, data, n):
+                    cap["seq"] += 1
+                    rec["seq"] = cap["seq"]
+                    cap_buf.append(rec)
+                    broadcast({"type": "cap", "p": rec})
+            if cap["file"] and cap["file"].exists() and cap["file"].stat().st_size > CAP_MAX_BYTES:
+                capture_start(force_new=True)
+        except Exception as e:
+            cap["error"] = f"lectura de la captura: {e}"
+
+
+def capture_status() -> dict:
+    return {"running": capture_running(), "file": cap["file"].name if cap["file"] else None, "since": cap["since"],
+            "error": cap["error"], "lanes": labcap.LANES}
+
+
+@app.post("/api/lab/capture/start")
+def lab_capture_start():
+    try:
+        capture_start()
+    except Exception as e:
+        raise HTTPException(500, str(e))
+    return capture_status()
+
+
+@app.post("/api/lab/capture/stop")
+def lab_capture_stop():
+    try:
+        docker.from_env().containers.get(CAP_CONTAINER).stop(timeout=3)
+    except Exception:
+        pass
+    return capture_status()
+
+
+@app.get("/api/lab/capture")
+def lab_capture(since: int = 0):
+    return {**capture_status(), "packets": [p for p in list(cap_buf) if p["seq"] > since][-2000:]}
+
+
+@app.get("/api/lab/capture/pcap")
+def lab_capture_pcap():
+    """La captura en curso, para abrirla en Wireshark."""
+    f = cap["file"]
+    if not f or not f.exists():
+        raise HTTPException(404, "no hay captura")
+    return FileResponse(f, media_type="application/vnd.tcpdump.pcap", filename=f.name)
+
+
 @app.api_route("/api/lab/{path:path}", methods=["GET", "POST", "DELETE"])
 def lab_proxy(path: str, request: Request):
     """El navegador solo habla con el panel; el panel reenvía al simulador (rutas permitidas)."""
@@ -761,6 +874,11 @@ def lab_proxy(path: str, request: Request):
             raise
         except Exception:
             pass
+    if path.startswith("scenario/"):
+        try:
+            capture_start()           # el testigo de red tiene que estar escuchando antes de que pase nada
+        except Exception:
+            pass                      # sin captura el escenario funciona igual; el panel lo indica
     if path in OAI_SCENARIOS:
         oai_lab("start")          # OAI solo conecta un UE por arranque: se reinicia antes de cada registro
     url = f"{LAB_URL}/{path}" + (f"?{request.url.query}" if request.url.query else "")
