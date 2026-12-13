@@ -1,6 +1,6 @@
 # Scripts de la prueba de campo (USRP real + módulo NB-IoT)
 
-**Equipo nuevo: empieza por [`docs/docencia/operacion/instalacion-laptop-nueva.md`](../../docs/docencia/operacion/instalacion-laptop-nueva.md).** Guía completa, requisitos y estado: [`docs/operacion/prueba-de-campo.md`](../../docs/operacion/prueba-de-campo.md). Reglas de emisión: [`docs/rf-safety.md`](../../docs/rf-safety.md). Todo se ejecuta desde la raíz del repo y deja sus resultados en `data/campo/` (fuera de Git).
+Preparación, reglas de emisión y resultados: [`docs/campo.md`](../../docs/campo.md). Todo se ejecuta desde la raíz del repo y deja sus resultados en `data/campo/` (fuera de Git).
 
 ## Lo habitual
 

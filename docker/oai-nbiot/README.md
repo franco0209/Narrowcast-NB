@@ -1,6 +1,6 @@
 # Cambios en OpenAirInterface
 
-Fuente de datos: `docker/oai-nbiot/`. Rama `develop-nb-iot`, commit fijado en su `Dockerfile`. Open5GS no lleva parches aquí: sus cambios están en el [fork](fork-mme/README.md).
+Fuente de datos: `docker/oai-nbiot/`. Rama `develop-nb-iot`, commit fijado en su `Dockerfile`. Open5GS no lleva parches aquí: sus cambios están en el [fork](../../docs/fork-mme/README.md).
 
 ## Imagen de producción
 
@@ -30,4 +30,4 @@ Además, en la instalación se fija `protobuf-c` a `v1.3.3` (la versión actual 
 | Se declara *in-band same PCI* pero solo transmite el PRB 22 (sin señales de referencia LTE) | Medido en banda base; efecto sin verificar |
 | Acepta una conexión solo NAS (la que usaría CP-CIoT), n = 1 | Observado |
 
-Detalle histórico: [modificaciones](docencia/arquitectura/modificaciones-oai-open5gs.md) y [pruebas con radio falsa](docencia/laboratorio/pruebas-oai.md) (su sección «Lo que NO se probó» quedó superada por la sección «Desde el panel»).
+Detalle histórico: [modificaciones](../../docs/docencia/arquitectura/modificaciones-oai-open5gs.md) y [pruebas con radio falsa](../../docs/docencia/laboratorio/pruebas-oai.md) (su sección «Lo que NO se probó» quedó superada por la sección «Desde el panel»).

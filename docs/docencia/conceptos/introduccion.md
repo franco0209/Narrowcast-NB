@@ -69,7 +69,7 @@ Si la SIM tiene otra clave (una **SIM clonada**) o no está dada de alta (un **i
 | | **Reglas de seguridad de radio** (la radio nace apagada) |
 | | El **laboratorio** didáctico |
 
-Un detalle importante: **emitir en una banda celular sin permiso es ilegal** y puede interferir a servicios reales. Por eso la radio está apagada por defecto y solo se activa con un plan validado, confirmación humana, límite de tiempo y registro de cada sesión ([`seguridad-rf.md`](../../rf-safety.md)).
+Un detalle importante: **emitir en una banda celular sin permiso es ilegal** y puede interferir a servicios reales. Por eso la radio está apagada por defecto y solo se activa con un plan validado, confirmación humana, límite de tiempo y registro de cada sesión ([`seguridad-rf.md`](../../campo.md)).
 
 ## 7. Real y simulado
 
@@ -123,8 +123,8 @@ Elige según lo que quieras conseguir; cada tema está en un solo documento.
 | **Probar la red sin hardware** | [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) → [`implementacion.md`](../laboratorio/implementacion.md) → [`radio-nbiot.md`](../laboratorio/radio-nbiot.md) |
 | **Entender los conceptos a fondo** | [`fundamentos.md`](fundamentos.md) (NB-IoT, SIM, SDR, glosario, ejercicios) |
 | **Ver cómo está construido** | [`vision-general.md`](../arquitectura/vision-general.md) → [`integracion.md`](../arquitectura/integracion.md) → [`open5gs.md`](../arquitectura/open5gs.md) y [`oai.md`](../arquitectura/oai.md) |
-| **Saber qué se modificó de Open5GS y OAI** | [`modificaciones-oai-open5gs.md`](../../oai-patches.md) |
-| **Emitir radio de verdad** | [`seguridad-rf.md`](../../rf-safety.md) → [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) |
+| **Saber qué se modificó de Open5GS y OAI** | [`modificaciones-oai-open5gs.md`](../../../docker/oai-nbiot/README.md) |
+| **Emitir radio de verdad** | [`seguridad-rf.md`](../../campo.md) → [`puesta-en-marcha.md`](../operacion/puesta-en-marcha.md) |
 | **Saber qué está hecho y qué falta** | [`estado.md`](../../../CLAIMS.md) |
 | **Resolver una duda rápida** | [`preguntas-frecuentes.md`](../operacion/preguntas-frecuentes.md) |
 

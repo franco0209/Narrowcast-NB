@@ -21,7 +21,7 @@ systemctl is-active -q ModemManager && bad "ModemManager activo (ocupa el puerto
 
 echo "== USRP ($ADDR)"
 probe=$(docker run --rm --network host --entrypoint uhd_usrp_probe "$IMG" --args "addr=$ADDR" 2>&1)
-if echo "$probe" | grep -q "compatibility number"; then bad "FPGA incompatible con el UHD de OAI: $(echo "$probe" | grep -o 'Expected FPGA compatibility number [0-9]*, but got [0-9]*') (ver docs/operacion/prueba-de-campo.md §2)"
+if echo "$probe" | grep -q "compatibility number"; then bad "FPGA incompatible con el UHD de OAI: $(echo "$probe" | grep -o 'Expected FPGA compatibility number [0-9]*, but got [0-9]*') (ver docs/campo.md §2.3)"
 elif echo "$probe" | grep -q "Mboard:"; then ok "USRP accesible desde OAI: $(echo "$probe" | grep -m1 'Mboard:' | sed 's/.*Mboard: //')"
 else bad "USRP no responde en $ADDR"; fi
 
@@ -65,7 +65,7 @@ else
   n=$(docker exec nb-mongo mongosh --quiet open5gs --eval "print(db.subscribers.countDocuments({imsi:/^$MCC$MNC/}))" 2>/dev/null)
   [ "${n:-0}" -ge 1 ] && ok "el HSS tiene $n abonado(s) de la red $MCC/$MNC" || bad "el HSS no tiene abonados de la red $MCC/$MNC (dar de alta la SIM)"
 fi
-docker inspect nb-enb-nbiot >/dev/null 2>&1 || bad "falta el contenedor nb-enb-nbiot (ver docs/operacion/prueba-de-campo.md §5)"
+docker inspect nb-enb-nbiot >/dev/null 2>&1 || bad "falta el contenedor nb-enb-nbiot (ver docs/campo.md §2.5)"
 docker inspect nb-enb-nbiot --format '{{.HostConfig.CapAdd}}' 2>/dev/null | grep -q SYS_NICE && ok "eNB con SYS_NICE" || bad "eNB sin SYS_NICE (recrearlo con el compose.yaml actual)"
 [ "$(docker inspect nb-enb-nbiot --format '{{.HostConfig.NetworkMode}}' 2>/dev/null)" = host ] && ok "eNB con la red del equipo (USRP por red)" || note "eNB en la red interna de Docker: bien para USRP USB; un X300 necesita compose.usrp-red.yaml"
 echo; [ $FAIL -eq 0 ] && echo "TODO LISTO (no se ha emitido nada)" || echo "$FAIL comprobación(es) fallida(s) (no se ha emitido nada)"

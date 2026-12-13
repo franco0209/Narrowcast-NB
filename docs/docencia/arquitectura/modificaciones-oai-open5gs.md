@@ -1,6 +1,6 @@
 # Qué modificamos de Open5GS y OAI para integrarlos (y qué no)
 
-> **Histórico.** La versión vigente es [`oai-patches.md`](../../oai-patches.md): el parche del MIB-NB de §6.1 no tenía efecto y se añadieron dos correcciones.
+> **Histórico.** La versión vigente es [parches de OAI](../../../docker/oai-nbiot/README.md): el parche del MIB-NB de §6.1 no tenía efecto y se añadieron dos correcciones.
 
 Este documento responde a la pregunta «¿qué cambiaron de Open5GS y de OpenAirInterface para que funcionen en el proyecto?». Está hecho comparando **nuestros archivos contra los originales de cada proyecto**, tal como vienen dentro de las imágenes Docker. No incluye nuestra aplicación (panel, simulador), solo lo que toca a Open5GS y OAI.
 

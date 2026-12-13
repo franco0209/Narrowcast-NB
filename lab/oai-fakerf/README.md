@@ -1,7 +1,7 @@
 # OAI con radio falsa: probar el eNB NB-IoT sin USRP
 
 Ejercita el **MAC, RRC, RLC, PDCP, S1AP y GTP-U reales de OpenAirInterface** contra el **MME real de Open5GS**, sin hardware.
-**No** prueba la capa física (la «radio» entrega ruido, no una señal NB-IoT). Resultados y hallazgos: [`docs/docencia/laboratorio/pruebas-oai.md`](../../docs/docencia/laboratorio/pruebas-oai.md).
+**No** prueba la capa física (la «radio» entrega ruido, no una señal NB-IoT). Hallazgos de OAI: [`docker/oai-nbiot/`](../../docker/oai-nbiot/README.md).
 
 | Archivo | Qué hace |
 |---|---|
@@ -12,7 +12,11 @@ Ejercita el **MAC, RRC, RLC, PDCP, S1AP y GTP-U reales de OpenAirInterface** con
 | `prepare.sh` | Lo mismo que `patch.sh`, pero se ejecuta dentro del contenedor; lo usa el servicio `oai-lab` de `compose.yaml` (Laboratorio del panel, ver `app/simlab/oai.py`). Además instala el **relevo de bajada**: con `OAI_RELAY_DL=ip:puerto` los paquetes IP que el SGW-U manda al eNB (`gtpv1u_eNB.c`) se reenvían por UDP en vez de ir a PDCP. `scripts/oai-lab-start.sh` lo vuelve a ejecutar solo si cambia algún archivo de esta carpeta |
 | `drive.py` | Hace de módulo: manda el Attach Request y responde a los NAS que baja el MME (reutiliza Milenage/EIA2 del laboratorio) |
 
-## Uso
+## Desde el panel (lo normal)
+
+`docker compose --profile oailab create oai-lab`, y en <http://127.0.0.1:8080>: **Laboratorio → Preparar → Registrar nodo** (~45 s). El nodo simulado (`app/simlab/`) obtiene una IP `10.58.x.x` y publica por MQTT a través de OAI y el núcleo. Sus efectos de radio son un modelo, no mediciones. A 50 PRB OAI avisa `PRB 22 no es un ancla valida`: es normal aquí.
+
+## Uso manual
 
 ```bash
 lab/oai-fakerf/setup.sh && lab/oai-fakerf/patch.sh          # una vez (compila ~1 min)
@@ -22,7 +26,7 @@ python3 lab/oai-fakerf/drive.py foco-01 60 [imeisv]         # OBSOLETO (ver nota
 docker rm -f oai-dev                                        # al terminar: libera el disco
 ```
 
-**Nota:** `drive.py` es el conductor de la primera versión de estas pruebas. Importa `simlab.s1`, módulo que se eliminó cuando el Laboratorio pasó a usar solo OAI, y la dependencia `pycrate` ya no está en `app/requirements.txt`, así que **ya no funciona**. Se conserva como referencia histórica; el flujo vigente es el escenario «Registrar nodo» del Laboratorio (`app/simlab/oai.py` + `nas.py`), descrito en [`docs/docencia/laboratorio/implementacion.md`](../../docs/docencia/laboratorio/implementacion.md).
+**Nota:** `drive.py` es el conductor de la primera versión de estas pruebas. Importa `simlab.s1`, módulo que se eliminó cuando el Laboratorio pasó a usar solo OAI, y la dependencia `pycrate` ya no está en `app/requirements.txt`, así que **ya no funciona**. Se conserva como referencia histórica; el flujo vigente es el escenario «Registrar nodo» del Laboratorio (`app/simlab/oai.py` + `nas.py`).
 Si repites la prueba para el mismo IMSI, reinicia antes `nb-mme` (arrastra el IMEISV de intentos anteriores).
 
 ## Plano de datos con radio falsa

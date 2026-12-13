@@ -1,6 +1,6 @@
 # Instalación en una laptop o PC nueva (laboratorio y prueba de campo)
 
-Guía lineal, de un equipo sin nada a una sesión con el USRP y el módulo. Cada paso termina con una comprobación. Para el detalle de cada pieza: [`prueba-de-campo.md`](../../operacion/prueba-de-campo.md) y [`scripts/campo/README.md`](../../../scripts/campo/README.md). Reglas de emisión: [`seguridad-rf.md`](../../rf-safety.md). Resultados obtenidos: [`conclusiones-campo.md`](../../operacion/conclusiones-campo.md).
+Guía lineal, de un equipo sin nada a una sesión con el USRP y el módulo. Cada paso termina con una comprobación. Para el detalle de cada pieza: [`prueba-de-campo.md`](../../campo.md) y [`scripts/campo/README.md`](../../../scripts/campo/README.md). Reglas de emisión: [`seguridad-rf.md`](../../campo.md). Resultados obtenidos: [`conclusiones-campo.md`](../../campo.md).
 
 **Qué se instala:** el núcleo Open5GS con el fork NB-IoT (se compila desde `github.com/franco0209/open5gs-nbiot`), el eNB OAI, el panel y los scripts de campo. **Qué no está en el repositorio:** las claves de la SIM (K y OPc) y el plan de radio (`data/rf-plan.yaml`).
 
@@ -81,7 +81,7 @@ Ya trae MicroPython y `at.py` grabados; solo si es un módulo nuevo hay que grab
 La antena del módulo va en el conector **LTE/MAIN** (no en el de GPS).
 
 ### B3. USRP X300
-El X300 debe tener el FPGA para UHD 3.15 (compatibilidad 36). Si ya lo tiene, **no lo regrabes**. Si no, ver [`prueba-de-campo.md`](../../operacion/prueba-de-campo.md) §2.
+El X300 debe tener el FPGA para UHD 3.15 (compatibilidad 36). Si ya lo tiene, **no lo regrabes**. Si no, ver [`prueba-de-campo.md`](../../campo.md) §2.
 
 1. Conecta el cable al **puerto 0** del X300 (1 GbE, IP `192.168.10.2`). Espera 30 a 40 s tras encenderlo.
 2. Dale IP fija a la tarjeta conectada (busca su nombre con `ip -br link`; aquí `enp109s0`):
@@ -130,7 +130,7 @@ mcc: "999"                   # los 5-6 primeros dígitos del IMSI de la SIM
 mnc: "70"
 n_rb_dl: 25                  # en campo solo 25 (con 50 el ancla de OAI queda fuera de la rejilla)
 ```
-La red (`mcc`/`mnc`) **debe coincidir con la SIM**. Mantén `tx_gain` en 0 y súbelo de a poco, según [`seguridad-rf.md`](../../rf-safety.md).
+La red (`mcc`/`mnc`) **debe coincidir con la SIM**. Mantén `tx_gain` en 0 y súbelo de a poco, según [`seguridad-rf.md`](../../campo.md).
 
 ## Parte C. El día de la prueba
 
@@ -183,6 +183,6 @@ ethtool -S enp109s0 | grep -iE "drop|miss|err|fifo" | diff /tmp/antes.txt -
 | `ping 192.168.10.2` sin respuesta | La tarjeta no tiene IP en esa red (B3), el cable está en el puerto 1 (IP `192.168.20.2`) o el X300 aún arranca |
 | `rf-check bloquea` | Falta algo en `data/rf-plan.yaml`; el mensaje dice qué |
 | `la red del plan` no coincide con la SIM | Corrige `mcc`/`mnc` del plan y repite C3 |
-| OAI aborta con `got N of 7680` | Falta de muestras en el enlace con el X300: ver [`conclusiones-campo.md`](../../operacion/conclusiones-campo.md) §3.1 y §5.3 |
+| OAI aborta con `got N of 7680` | Falta de muestras en el enlace con el X300: ver [`conclusiones-campo.md`](../../campo.md) §3.1 y §5.3 |
 | `ModuleNotFoundError: pycrate_asn1dir` | Falta el entorno de `conformance/` (B1) |
 | `docker compose build` falla | Pega el final del error; es la primera compilación desde el fork |

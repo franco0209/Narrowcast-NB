@@ -1,6 +1,6 @@
 # Visión general de la arquitectura
 
-Cómo está construido Narrowcast-NB: capas, software de terceros y su versión, red Docker con sus IP, datos (MQTT y suscriptores) y firmware. Cada pieza de terceros tiene su propio documento ([`open5gs.md`](open5gs.md), [`oai.md`](oai.md)); cómo se unen, en [`integracion.md`](integracion.md); lo que se modificó, en [`modificaciones-oai-open5gs.md`](../../oai-patches.md); las reglas de radio, en [`../operacion/seguridad-rf.md`](../../rf-safety.md).
+Cómo está construido Narrowcast-NB: capas, software de terceros y su versión, red Docker con sus IP, datos (MQTT y suscriptores) y firmware. Cada pieza de terceros tiene su propio documento ([`open5gs.md`](open5gs.md), [`oai.md`](oai.md)); cómo se unen, en [`integracion.md`](integracion.md); lo que se modificó, en [`modificaciones-oai-open5gs.md`](../../../docker/oai-nbiot/README.md); las reglas de radio, en [`../operacion/seguridad-rf.md`](../../campo.md).
 
 ## Vista de capas
 

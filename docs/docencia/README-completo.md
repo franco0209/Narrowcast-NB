@@ -101,7 +101,7 @@ docker compose down                                  # stop, keeping data
 docker compose down -v                               # stop and DELETE the subscribers
 ```
 
-To set everything up on a new machine, follow the step-by-step guide [`docs/operacion/instalacion-laptop-nueva.md`](operacion/instalacion-laptop-nueva.md) (in Spanish). For real radio you also need a USRP, a module with a SIM and written authorisation: follow the field guide [`docs/operacion/prueba-de-campo.md`](../operacion/prueba-de-campo.md) (USRP X300 setup, SIM, spectrum sweep, safe transmission sessions; in Spanish) and the rules in [`docs/operacion/seguridad-rf.md`](../rf-safety.md). As of 2026-12-10 the OAI NB-IoT eNB does not yet stay on air with a real USRP: the guide states what was measured and what is missing.
+To set everything up on a new machine, follow the step-by-step guide [`docs/operacion/instalacion-laptop-nueva.md`](operacion/instalacion-laptop-nueva.md) (in Spanish). For real radio you also need a USRP, a module with a SIM and written authorisation: follow the field guide [`docs/operacion/prueba-de-campo.md`](../campo.md) (USRP X300 setup, SIM, spectrum sweep, safe transmission sessions; in Spanish) and the rules in [`docs/operacion/seguridad-rf.md`](../campo.md). As of 2026-12-10 the OAI NB-IoT eNB does not yet stay on air with a real USRP: the guide states what was measured and what is missing.
 
 ### Conformance bench (optional)
 
@@ -312,8 +312,8 @@ Everything is in [`docs/`](README.md), organised by topic (documents are written
 | Topic | Document |
 |---|---|
 | Concepts | [`introduccion.md`](conceptos/introduccion.md) (start here), [`fundamentos.md`](conceptos/fundamentos.md): NB-IoT, EPC, SIM, SDR, glossary, exercises |
-| Operation | [`puesta-en-marcha.md`](operacion/puesta-en-marcha.md), [`docker-y-compilacion.md`](operacion/docker-y-compilacion.md), [`panel.md`](operacion/panel.md), [`seguridad-rf.md`](../rf-safety.md), [`preguntas-frecuentes.md`](operacion/preguntas-frecuentes.md) |
-| Architecture | [`vision-general.md`](arquitectura/vision-general.md), [`open5gs.md`](arquitectura/open5gs.md), [`oai.md`](arquitectura/oai.md), [`integracion.md`](arquitectura/integracion.md), [`modificaciones-oai-open5gs.md`](../oai-patches.md) (what was changed in Open5GS and OAI, and what was not), [`codigo-propio.md`](arquitectura/codigo-propio.md) |
+| Operation | [`puesta-en-marcha.md`](operacion/puesta-en-marcha.md), [`docker-y-compilacion.md`](operacion/docker-y-compilacion.md), [`panel.md`](operacion/panel.md), [`seguridad-rf.md`](../campo.md), [`preguntas-frecuentes.md`](operacion/preguntas-frecuentes.md) |
+| Architecture | [`vision-general.md`](arquitectura/vision-general.md), [`open5gs.md`](arquitectura/open5gs.md), [`oai.md`](arquitectura/oai.md), [`integracion.md`](arquitectura/integracion.md), [`modificaciones-oai-open5gs.md`](../../docker/oai-nbiot/README.md) (what was changed in Open5GS and OAI, and what was not), [`codigo-propio.md`](arquitectura/codigo-propio.md) |
 | Laboratory | [`implementacion.md`](laboratorio/implementacion.md), [`radio-nbiot.md`](laboratorio/radio-nbiot.md), [`pruebas-oai.md`](laboratorio/pruebas-oai.md) |
 | Project | [`plan.md`](proyecto/plan.md), [`estado.md`](../../CLAIMS.md) (status and verification) |
 

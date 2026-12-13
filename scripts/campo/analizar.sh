@@ -52,8 +52,8 @@ if [ ! -f "$PCAP" ]; then echo "- Captura: no hay."
 elif [ $ATTACH = 1 ]; then echo "- Captura: el módulo envió un Attach Request (ver abajo qué pidió)."
 else echo "- Captura: no hubo Attach Request: el módulo no llegó a la red."; fi
 echo -n "- **Siguiente paso:** "
-if [ "$ABORT" = 1 ]; then echo "estabilizar OAI antes de interpretar el módem (docs/operacion/conclusiones-campo.md §3.1 y §5.3)."
-elif [ $REG = 0 ] && [ $ATTACH = 0 ]; then echo "OAI estable pero el módulo no ve la celda: medir el espectro durante la sesión (conclusiones-campo.md §5.2)."
+if [ "$ABORT" = 1 ]; then echo "estabilizar OAI antes de interpretar el módem (docs/campo.md §5.1 y §5.3)."
+elif [ $REG = 0 ] && [ $ATTACH = 0 ]; then echo "OAI estable pero el módulo no ve la celda: medir el espectro durante la sesión (docs/campo.md §5.2)."
 elif [ $ATTACH = 1 ]; then echo "revisar el Attach y la respuesta del MME en la captura y el log del MME."
 else echo "revisar los datos de abajo."; fi
 echo

@@ -5,7 +5,7 @@
 #   3. vigía: si OAI aborta (exit_fun) detiene el eNB en el acto (a veces el proceso queda colgado)
 #   4. módem (si MODEM_PORT existe y hay mpremote): radio encendida solo mientras emite el eNB; estado cada ~5 s
 #   5. al salir, pase lo que pase: eNB detenido, radio del módem apagada (AT+CFUN=0), captura S1AP cerrada
-# Requisitos: contenedor nb-enb-nbiot creado (ver docs/operacion/prueba-de-campo.md), plan RF completo.
+# Requisitos: contenedor nb-enb-nbiot creado (ver docs/campo.md §2.5), plan RF completo.
 # Uso: scripts/campo/sesion.sh "descripción para el registro"
 set -u
 case "${1:-}" in -h|--help) sed -n '2,/^set /{/^set /d;s/^# \{0,1\}//;p}' "$0"; exit 0;; esac

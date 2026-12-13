@@ -18,6 +18,8 @@ Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo 
 | R8 | Respetar "NB-IoT no permitido" (candidato) | **Implementado y probado (Attach y TAU)** | [R8](R8-acceso-nbiot-prohibido.md) |
 | R9 | NB-S1: la red no abre bearers dedicados (añadido, obligatorio) | **Implementado y probado** | [R9](R9-sin-bearers-dedicados.md) |
 
+**Brecha principal:** CP-CIoT es obligatorio para la red en NB-S1 (TS 24.301 §5.3.15) y el fork no lo implementa: no es todavía una red NB-S1 conforme.
+
 ## Próximos pasos
 Qué falta, por qué y qué tan factible es (huecos del fork actual, CP-CIoT y validación con módulo real): [hoja-de-ruta.md](hoja-de-ruta.md).
 

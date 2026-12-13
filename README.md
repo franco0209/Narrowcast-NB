@@ -1,44 +1,43 @@
 # Narrowcast-NB
 
-A private NB-IoT network built from open-source software, used as a **test bed for adding NB-IoT support to the Open5GS MME**.
+Soporte **NB-IoT para el núcleo Open5GS**, con su banco de pruebas, un laboratorio sin radio y pruebas de campo con USRP y un módulo comercial.
 
+## Qué se hizo
+
+| Pieza | Qué es | Estado | Dónde |
+|---|---|---|---|
+| **Fork del MME de Open5GS** | NB-IoT: marca de eNB, tipo de acceso, timers NB-S1, PSM, eDRX y reglas asociadas (R1–R9) | Probado contra eNB y UE emulados. Sin CP-CIoT | [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot) · [requisitos](docs/fork-mme/README.md) |
+| **Modificaciones de OAI** | No es un fork: `develop-nb-iot` en un commit fijo, con 3 scripts de parche (4 correcciones) | 2 correcciones sin probar al aire | [`docker/oai-nbiot/`](docker/oai-nbiot/README.md) |
+| **Banco de pruebas** | eNB y UE emulados (S1AP y NAS con pycrate); los mismos casos contra el Open5GS original y el fork | Funciona | [`conformance/`](conformance/README.md) |
+| **Laboratorio simulado** | eNB real de OAI con radio falsa, nodo de riego simulado y panel web | El nodo se registra y envía MQTT; no prueba la capa física | [`lab/oai-fakerf/`](lab/oai-fakerf/README.md) |
+| **Pruebas de campo** | USRP X300 + módulo SIM7000G | **Ningún registro por radio todavía** | [`docs/campo.md`](docs/campo.md) |
+
+Qué está verificado y con qué evidencia: [`CLAIMS.md`](CLAIMS.md).
+
+## Cómo encaja
+
+```mermaid
+flowchart LR
+  PY["Banco: eNB/UE emulados"] -- S1AP --> MME
+  LAB["Laboratorio: nodo simulado + OAI con radio falsa"] -- "S1AP / S1-U" --> MME
+  HW["Campo: módulo + USRP + OAI"] -- "S1AP / S1-U" --> MME
+  MME["Open5GS con el fork NB-IoT"] --> MQ["Mosquitto"] --> PANEL["Panel web"]
 ```
-NB-IoT module ~~ radio ~~ USRP + OpenAirInterface eNB ── Open5GS EPC (NB-IoT fork) ── MQTT ── web panel
-```
 
-## Scope
+## Arrancar
 
-**In:** NB-IoT behaviour in the MME (eNB marking, RAT type, NB-S1 NAS timers, PSM, eDRX negotiation and related rules), a conformance bench with an emulated eNB/UE, a lab with the real OAI eNB and a fake radio, and field tests with a USRP and a commercial module.
-
-**Out:** user data over NAS (full CP-CIoT), SCEF, non-IP, eDRX paging in the RAN.
-
-**Current limit:** no module has registered over the air yet. See [CLAIMS](CLAIMS.md) for what is verified and what is not.
-
-## Reproduce
+Linux x86_64 con AVX2, 20 GB libres, Docker con Compose v2 y SCTP (probado en Ubuntu y WSL2).
 
 ```bash
 git clone https://github.com/franco0209/Narrowcast-NB.git && cd Narrowcast-NB
-cp .env.example .env && mkdir -p data && sudo modprobe sctp
+cp .env.example .env            # cambia MQTT_PASS
+mkdir -p data && sudo modprobe sctp
 docker compose build mme webui app && docker compose up -d
-docker build -t narrowcast-nb/oai-nbiot:local docker/oai-nbiot
+docker build -t narrowcast-nb/oai-nbiot:local docker/oai-nbiot      # 20 min o más
 ```
 
-Full steps and expected output: [docs/reproduce.md](docs/reproduce.md).
+Panel en <http://127.0.0.1:8080>, WebUI de Open5GS en <http://127.0.0.1:9999>. Nada emite radio.
 
-## Documentation (in Spanish)
+## Licencias
 
-| Document | Content |
-|---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Topology, interfaces, what is real and what is simulated |
-| [CLAIMS.md](CLAIMS.md) | Every technical claim with its nature, status and evidence |
-| [docs/reproduce.md](docs/reproduce.md) | Install, lab and conformance bench |
-| [docs/gap-analysis.md](docs/gap-analysis.md) | MME requirements: upstream vs. fork (detail in [docs/fork-mme](docs/fork-mme/README.md)) |
-| [docs/oai-patches.md](docs/oai-patches.md) | What was changed in OAI and why |
-| [docs/rf-safety.md](docs/rf-safety.md) | Transmission rules |
-| [Field tests](docs/operacion/prueba-de-campo.md) and [conclusions](docs/operacion/conclusiones-campo.md) | Sessions with real radio |
-| [CHANGELOG.md](CHANGELOG.md) | Changes |
-| [docs/docencia](docs/docencia/README.md) | Concepts, panel, internals and earlier documents (not maintained as evidence) |
-
-## Licences and attribution
-
-Own code: MIT. Open5GS and its fork are AGPL-3.0; OpenAirInterface and srsRAN keep their own licences and are built from pinned commits. AI assistance (Claude) was used to write code and documentation.
+Código propio: MIT. Open5GS y su fork son AGPL-3.0; OpenAirInterface y srsRAN conservan las suyas. Se usó IA (Claude) para escribir código y documentación. Material de estudio anterior: [`docs/docencia/`](docs/docencia/README.md).

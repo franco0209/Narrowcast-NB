@@ -1,6 +1,6 @@
 # OpenAirInterface (OAI): qué se usa, cómo funciona por dentro y cómo se configura
 
-OAI es el eNB (la estación base) del proyecto. Este documento cubre qué es y por qué se usa esta rama, qué capas se emplean, su configuración, el hallazgo sobre `tx_gain`, y por dentro: tareas ITTI, hilos de tiempo real, la interfaz PHY↔MAC, el MAC de NB-IoT y el estado del código. Las convenciones **[leído]**, **[estándar]** y **[observación]** están en [`vision-general.md`](vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita). Lo que el proyecto modificó está en [`modificaciones-oai-open5gs.md`](../../oai-patches.md) §4 y §6.
+OAI es el eNB (la estación base) del proyecto. Este documento cubre qué es y por qué se usa esta rama, qué capas se emplean, su configuración, el hallazgo sobre `tx_gain`, y por dentro: tareas ITTI, hilos de tiempo real, la interfaz PHY↔MAC, el MAC de NB-IoT y el estado del código. Las convenciones **[leído]**, **[estándar]** y **[observación]** están en [`vision-general.md`](vision-general.md#convenciones-y-cómo-comprobar-el-código-que-se-cita). Lo que el proyecto modificó está en [`modificaciones-oai-open5gs.md`](../../../docker/oai-nbiot/README.md) §4 y §6.
 
 ## Qué es
 
