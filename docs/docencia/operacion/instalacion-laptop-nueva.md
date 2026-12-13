@@ -21,8 +21,6 @@ df -h /                                # al menos 20 GB libres
 ```bash
 git clone https://github.com/franco0209/Narrowcast-NB.git
 cd Narrowcast-NB
-# Mientras no esté integrada en main, las correcciones de OAI están en una rama:
-git checkout fix/oai-sib1-banda
 cp .env.example .env                   # edita .env: cambia MQTT_PASS
 mkdir -p data
 sudo modprobe sctp

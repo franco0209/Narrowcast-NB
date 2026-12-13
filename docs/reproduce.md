@@ -8,7 +8,6 @@ Linux x86_64 con AVX2, 20 GB libres, Git, Docker Engine con Compose v2 y el mód
 ## 1. Instalar
 ```bash
 git clone https://github.com/franco0209/Narrowcast-NB.git && cd Narrowcast-NB
-git checkout fix/oai-sib1-banda        # mientras los parches de OAI no estén en main
 cp .env.example .env                   # cambia MQTT_PASS; .env no se versiona
 mkdir -p data && sudo modprobe sctp
 docker compose build mme webui app     # compila el fork de Open5GS
