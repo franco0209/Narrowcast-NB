@@ -14,6 +14,7 @@ services:
   mongo:
     image: mongo@sha256:8b6d8f5bbedb25cb73517b65cf99f13aeb75ad5b157a56c479287a840bbad3ac
     container_name: nb-mongo
+    restart: unless-stopped
     command: ["mongod", "--bind_ip_all"]
     volumes: [mongo-data:/data/db]
     networks: { epc: { ipv4_address: 10.44.0.2 } }

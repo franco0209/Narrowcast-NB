@@ -28,6 +28,7 @@ mme:
     s1u_data: true
     enb_id:
       - 0x1A2B3
+      - 0xe00
   edrx:
     enabled: true
   psm:

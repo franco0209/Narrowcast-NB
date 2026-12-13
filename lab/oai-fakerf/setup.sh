@@ -11,6 +11,6 @@ docker cp config/oai/enb.nbiot.conf.tmpl oai-dev:/tmp/tmpl
 docker exec oai-dev sh -c '
   mkdir -p /opt/fake && gcc -shared -fPIC -O2 -o /opt/fake/liboai_fakedev.so /tmp/fakedev.c -I/opt/oai/targets/ARCH/COMMON -I/opt/oai/common/utils -I/opt/oai/openair1 -I/opt/oai
   ln -sf /opt/fake/liboai_fakedev.so /opt/oai/cmake_targets/lte_build_oai/build/liboai_device.so
-  sed -e "s/@BAND@/3/" -e "s/@DL_HZ@/1840000000/" -e "s/@UL_OFFSET@/-95000000/" -e "s/@TX_GAIN@/0/" \
+  sed -e "s/@MCC@/001/" -e "s/@MNC@/01/" -e "s/@N_RB_DL@/50/" -e "s/@BAND@/3/" -e "s/@DL_HZ@/1840000000/" -e "s/@UL_OFFSET@/-95000000/" -e "s/@TX_GAIN@/0/" \
       -e "s/@MME_IP@/10.44.0.10/" -e "s#@ENB_IP@#10.44.0.43#g" /tmp/tmpl > /tmp/enb.conf'
 echo "oai-dev listo (radio falsa instalada)"

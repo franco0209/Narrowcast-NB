@@ -9,7 +9,7 @@ ENB_IP=${ENB_IP:-10.44.0.43}; MME_IP=${MME_IP:-10.44.0.10}
 mkdir -p /opt/fake
 gcc -shared -fPIC -O2 -o /opt/fake/liboai_fakedev.so /lab/fakedev.c -I$O/targets/ARCH/COMMON -I$O/common/utils -I$O/openair1 -I$O
 ln -sf /opt/fake/liboai_fakedev.so $B/liboai_device.so
-sed -e "s/@BAND@/3/" -e "s/@DL_HZ@/1840000000/" -e "s/@UL_OFFSET@/-95000000/" -e "s/@TX_GAIN@/0/" \
+sed -e "s/@MCC@/001/" -e "s/@MNC@/01/" -e "s/@N_RB_DL@/50/" -e "s/@BAND@/3/" -e "s/@DL_HZ@/1840000000/" -e "s/@UL_OFFSET@/-95000000/" -e "s/@TX_GAIN@/0/" \
     -e "s/@MME_IP@/$MME_IP/" -e "s#@ENB_IP@#$ENB_IP#g" /tmp/tmpl > /tmp/enb.conf
 # (2) simulacion de acceso aleatorio de OAI (desactivada con un 0): se activa con OAI_SIM_RACH=1
 M=$O/openair2/PHY_INTERFACE/IF_Module_L2_primitives_NB_IoT.c
