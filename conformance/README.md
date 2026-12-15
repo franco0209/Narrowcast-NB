@@ -2,7 +2,7 @@
 
 Banco de pruebas que hace de **eNB y UE emulados** frente al núcleo Open5GS del laboratorio: codifica S1AP y NAS desde el ASN.1 con [pycrate](https://github.com/pycrate-org/pycrate), autentica con Milenage y protege el NAS con EIA2 ([CryptoMobile](https://github.com/mitshell/CryptoMobile)). Ejecuta los **mismos casos** contra el Open5GS v2.7.5 original y contra el fork [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot), y guarda un JSON por caso con el hash del binario que respondió.
 
-Es la herramienta con la que se midió cada requisito del fork; los resultados y su interpretación están en [`docs/fork-mme/`](../docs/fork-mme/README.md).
+Es la herramienta con la que se midió cada requisito del fork; los resultados y su interpretación están en [`docs/fork-open5gs/`](../docs/fork-open5gs/README.md).
 
 ## Qué prueba y qué no
 - Prueba el **MME real** (y, según el caso, el SMF, el HSS y el plano de datos) frente a mensajes S1AP/NAS correctos.

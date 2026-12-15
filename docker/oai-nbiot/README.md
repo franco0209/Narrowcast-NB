@@ -1,6 +1,8 @@
 # Cambios en OpenAirInterface
 
-Fuente de datos: `docker/oai-nbiot/`. Rama `develop-nb-iot`, commit fijado en su `Dockerfile`. Open5GS no lleva parches aquí: sus cambios están en el [fork](../../docs/fork-mme/README.md).
+Fuente de datos: `docker/oai-nbiot/`. Rama `develop-nb-iot`, commit fijado en su `Dockerfile`. Open5GS no lleva parches aquí: sus cambios están en el [fork](../../docs/fork-open5gs/README.md).
+
+> El laboratorio y el campo usan ahora el **[fork de OAI](../../docs/fork-oai/README.md)** (`campo-4aeb77c`, `Dockerfile.campo`), que integra estas correcciones y otras (fase in-band, acceso aleatorio, X300). Los scripts de parche de esta página construyen la imagen base `narrowcast-nb/oai-nbiot:local`.
 
 ## Imagen de producción
 
@@ -17,7 +19,7 @@ Además, en la instalación se fija `protobuf-c` a `v1.3.3` (la versión actual 
 
 **NPDSCH y NPDCCH** (`patch-nbiot-nrs.py`): el desplazamiento de las señales de referencia se activaba en el símbolo 4 y no volvía a cero, así que en los símbolos 5, 7 y 12 se escribían datos sobre ellas. Con señal limpia un receptor decodifica igual; con ruido falla antes ([C-25](../../CLAIMS.md)). No se ha probado por radio.
 
-**Fase in-band (sin corregir):** OAI no aplica la rotación por símbolo de TS 36.211 §10.2.8; un receptor la ve como un desfase de unos 500 Hz ([C-27](../../CLAIMS.md)).
+**Fase in-band (corregida en el [fork](../../docs/fork-oai/O5-rotacion-fase-inband.md), no en estos scripts):** OAI no aplica la rotación por símbolo de TS 36.211 §10.2.8; un receptor la ve como un desfase de unos 500 Hz ([C-27](../../CLAIMS.md)).
 
 ## Ganchos del laboratorio (no entran en la imagen)
 `lab/oai-fakerf/` añade radio falsa, simulación de acceso aleatorio, inyector NAS y relevo de datos.

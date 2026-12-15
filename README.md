@@ -6,8 +6,8 @@ Soporte **NB-IoT para el núcleo Open5GS**, con su banco de pruebas, un laborato
 
 | Pieza | Qué es | Estado | Dónde |
 |---|---|---|---|
-| **Fork del MME de Open5GS** | NB-IoT: marca de eNB, tipo de acceso, timers NB-S1, PSM, eDRX y reglas asociadas (R1–R9) | Probado contra eNB y UE emulados. Sin CP-CIoT | [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot) · [requisitos](docs/fork-mme/README.md) |
-| **Modificaciones de OAI** | No es un fork: `develop-nb-iot` en un commit fijo, con 3 scripts de parche (4 correcciones) | 2 correcciones sin probar al aire | [`docker/oai-nbiot/`](docker/oai-nbiot/README.md) |
+| **Fork de Open5GS** (MME y SMF) | NB-IoT: marca de eNB, tipo de acceso, timers NB-S1, PSM, eDRX y reglas asociadas (R1–R9) | Probado contra eNB y UE emulados. Sin CP-CIoT | [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot) · [requisitos](docs/fork-open5gs/README.md) |
+| **Fork de OAI** | `develop-nb-iot` con MIB/SIB1, NRS, fase in-band, acceso aleatorio y X300 corregidos (O1–O7) | Medido con radio falsa y receptor independiente; **nada probado al aire** | [`oai-nbiot`](https://github.com/franco0209/oai-nbiot) · [correcciones](docs/fork-oai/README.md) · [`docker/oai-nbiot/`](docker/oai-nbiot/README.md) |
 | **Banco de pruebas** | eNB y UE emulados (S1AP y NAS con pycrate); los mismos casos contra el Open5GS original y el fork | Funciona | [`conformance/`](conformance/README.md) |
 | **Laboratorio simulado** | eNB real de OAI con radio falsa, nodo de riego simulado y panel web | El nodo se registra y envía MQTT; no prueba la capa física | [`lab/oai-fakerf/`](lab/oai-fakerf/README.md) |
 | **Pruebas de campo** | USRP X300 + módulo SIM7000G | **Ningún registro por radio todavía** | [`docs/campo.md`](docs/campo.md) |

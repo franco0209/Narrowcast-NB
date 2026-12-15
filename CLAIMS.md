@@ -12,8 +12,8 @@ Los ID no se reutilizan. «Archivada: no» significa que la evidencia no está e
 |---|---|---|---|---|---|---|
 | C-01 | El EPC Open5GS arranca y S6a, Gx y PFCP funcionan entre contenedores | MEDIDO | PASS | `docker compose up -d` | no | 2026-12-12 |
 | C-02 | Attach completo con UE virtual srsRAN y ping por el túnel | SIMULADO | PENDIENTE | `scripts/validate.sh` exige `Attach complete` desde la corrección del falso positivo; falta una corrida nueva | no | — |
-| C-03 | Open5GS v2.7.5 no usa T3324, eDRX, CP-CIoT ni el tipo de acceso NB-IoT | LEÍDO | PASS | [fork-mme](docs/fork-mme/README.md) | sí | 2026-12-10 |
-| C-04 | El fork cumple R1–R9 según los casos TC del banco | SIMULADO | PASS, con las salvedades de cada R | [`conformance/`](conformance/README.md), [fork-mme](docs/fork-mme/README.md). No se re-ejecutó al reorganizar la documentación | tests sí; JSON de corridas no | 2026-12-10 |
+| C-03 | Open5GS v2.7.5 no usa T3324, eDRX, CP-CIoT ni el tipo de acceso NB-IoT | LEÍDO | PASS | [fork-open5gs](docs/fork-open5gs/README.md) | sí | 2026-12-10 |
+| C-04 | El fork cumple R1–R9 según los casos TC del banco | SIMULADO | PASS, con las salvedades de cada R | [`conformance/`](conformance/README.md), [fork-open5gs](docs/fork-open5gs/README.md). No se re-ejecutó al reorganizar la documentación | tests sí; JSON de corridas no | 2026-12-10 |
 | C-05 | El núcleo marca como NB-IoT el eNB OAI real (`ENB_ID[3584]`) | MEDIDO | PASS | [prueba de campo](docs/campo.md) | no | 2026-12-10 |
 
 ## OAI

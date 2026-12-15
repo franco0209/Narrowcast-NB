@@ -1,8 +1,16 @@
-# Fork del MME de Open5GS para NB-IoT: requisitos
+# Fork de Open5GS para NB-IoT: requisitos
 
-Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo de acceso NB-IoT (`grep` sin resultados en todo `src/` [Leído]). Para el paper 1 se extiende el MME en un fork, **un commit por requisito**, cada uno con su caso de conformidad. Este directorio documenta cada requisito: qué exige la especificación, cómo estaba el código, qué se cambió y cómo se probó.
+Open5GS v2.7.5 no soporta NB-IoT: el MME no usa T3324, eDRX, CP-CIoT ni el tipo de acceso NB-IoT (`grep` sin resultados en todo `src/` [Leído]). Para el paper 1 se extiende el núcleo en un fork, **un commit por requisito**, cada uno con su caso de conformidad. Este directorio documenta cada requisito: qué exige la especificación, cómo estaba el código, qué se cambió y cómo se probó.
 
 > El fork está publicado en <https://github.com/franco0209/open5gs-nbiot> (rama `main`, desarrollada como `nbiot/v2.7.5`). Los parches no se incluyen aquí: son obra derivada de Open5GS (AGPL-3.0) y llevarán su propia licencia cuando se publiquen.
+
+## Qué componentes cambian
+
+| Componente | Cambio | Requisitos |
+|---|---|---|
+| **MME** (`src/mme`, 14 archivos) | Casi todo el trabajo: marca de eNB, RAT type en S6a/S11, timers, PSM, eDRX, restricción de acceso, bearers dedicados | R1–R9 |
+| **SMF** (`src/smf`, 4 archivos) | Acepta el RAT NB-IoT en S5/S8 (el original rechaza el Attach) y lo informa por Gx/Gy | R2 |
+| **HSS** | **Sin cambios de código.** Ya enviaba el RAT recibido y `Access-Restriction-Data` (`hss-s6a-path.c:369`); para R8 basta con la suscripción en la base de datos | R2, R8 |
 
 ## Estado
 
