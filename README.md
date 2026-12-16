@@ -6,11 +6,11 @@ Soporte **NB-IoT para el núcleo Open5GS**, con su banco de pruebas, un laborato
 
 | Pieza | Qué es | Estado | Dónde |
 |---|---|---|---|
-| **Fork de Open5GS** (MME y SMF) | NB-IoT: marca de eNB, tipo de acceso, timers NB-S1, PSM, eDRX y reglas asociadas (R1–R9) | Registro CP-CIoT probado con SIM7000G (R10). [Subida UDP en banco](docs/udp-cp.md) | [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot) · [requisitos](docs/fork-open5gs/README.md) |
+| **Fork de Open5GS** (MME y SMF) | NB-IoT: marca de eNB, tipo de acceso, timers NB-S1, PSM, eDRX y reglas asociadas (R1–R9) | Registro CP-CIoT probado con SIM7000G (R10). [Entrega UDP de 20 bytes por radio](docs/bitacoras/2026-12-16.md) | [`open5gs-nbiot`](https://github.com/franco0209/open5gs-nbiot) · [requisitos](docs/fork-open5gs/README.md) |
 | **Fork de OAI** | `develop-nb-iot` con MIB/SIB1, NRS, fase in-band, acceso aleatorio y X300 corregidos (O1–O7) | Registro físico con fix21 en B8 | [`oai-nbiot`](https://github.com/franco0209/oai-nbiot) · [correcciones](docs/fork-oai/README.md) · [`docker/oai-nbiot/`](docker/oai-nbiot/README.md) |
 | **Banco de pruebas** | eNB y UE emulados (S1AP y NAS con pycrate); los mismos casos contra el Open5GS original y el fork | Funciona | [`conformance/`](conformance/README.md) |
 | **Laboratorio simulado** | eNB real de OAI con radio falsa, nodo de riego simulado y panel web | El nodo se registra y envía MQTT; no prueba la capa física | [`lab/oai-fakerf/`](lab/oai-fakerf/README.md) |
-| **Pruebas de campo** | USRP X300 + módulo SIM7000G | [Cinco registros el 16 de diciembre de 2026](docs/fix21.md) | [`docs/campo.md`](docs/campo.md) |
+| **Pruebas de campo** | USRP X300 + módulo SIM7000G | [Seis registros el 16 de diciembre de 2026](docs/bitacoras/2026-12-16.md) | [`docs/campo.md`](docs/campo.md) |
 
 Qué está verificado y con qué evidencia: [`CLAIMS.md`](CLAIMS.md).
 

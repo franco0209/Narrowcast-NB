@@ -1,6 +1,6 @@
 # Prueba UDP de subida con el SIM7000G
 
-El perfil CP2 usa el [MME experimental](https://github.com/franco0209/open5gs-nbiot/commit/0efff7c8e84d2687b9a39de1c9a9e4d082e60434) y conserva los ajustes de radio [fix21](fix21.md). El objetivo es verificar un mensaje de 20 bytes de una sesión conectada. El banco sin radio demostró la entrega hasta el socket del PGW-U con UE y eNB emulados. Falta comprobar el envío físico con el firmware del SIM7000G.
+El perfil CP2 usa el [MME experimental](https://github.com/franco0209/open5gs-nbiot/commit/0efff7c8e84d2687b9a39de1c9a9e4d082e60434) y conserva los ajustes de radio [fix21](fix21.md). El objetivo es verificar un mensaje de 20 bytes de una sesión conectada. El banco sin radio demostró la entrega hasta el socket del PGW-U con UE y eNB emulados. El SIM7000G físico también entregó un datagrama al PGW-U en la [sesión 121242](bitacoras/2026-12-16.md). El MME rechazó el acceso posterior con cabecera NAS `0x5`. Falta verificar envíos repetidos.
 
 ## Panel
 

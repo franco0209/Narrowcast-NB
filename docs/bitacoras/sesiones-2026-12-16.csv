@@ -1,0 +1,24 @@
+sesion,registro_confirmado,primer_CEREG_s,duracion_s,estado,udp_modem,udp_mme,udp_pgw
+20261216-072536,no,,14,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-072857,no,,120,MSG3 SIN CONFIRMAR,sin prueba,sin prueba,sin prueba
+20261216-074800,no,,120,MSG4 SIN CIERRE RRC,sin prueba,sin prueba,sin prueba
+20261216-080146,no,,14,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-080445,no,,120,MSG3 SIN CONFIRMAR,sin prueba,sin prueba,sin prueba
+20261216-081031,no,,64,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-081507,no,,12,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-081749,no,,,BARRIDO BLOQUEADO,sin prueba,sin prueba,sin prueba
+20261216-082113,no,,,BARRIDO BLOQUEADO,sin prueba,sin prueba,sin prueba
+20261216-082514,no,,115,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-083117,no,,12,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-083357,no,,120,MSG3 SIN CONFIRMAR,sin prueba,sin prueba,sin prueba
+20261216-083912,no,,120,NAS SIN CIERRE,sin prueba,sin prueba,sin prueba
+20261216-084550,no,,93,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-085015,sí,107,120,ATTACH COMPLETO EN RED,sin prueba,sin prueba,sin prueba
+20261216-085742,no,,12,RX OVERFLOW,sin prueba,sin prueba,sin prueba
+20261216-090021,no,,120,MSG3 SIN CONFIRMAR,sin prueba,sin prueba,sin prueba
+20261216-090511,sí,51,120,ATTACH COMPLETO EN RED,sin prueba,sin prueba,sin prueba
+20261216-101604,no,,120,NAS SIN CIERRE,sin prueba,sin prueba,sin prueba
+20261216-104601,sí,44,120,ATTACH COMPLETO EN RED,sin prueba,sin prueba,sin prueba
+20261216-105111,sí,46,120,ATTACH COMPLETO EN RED,sin prueba,sin prueba,sin prueba
+20261216-115330,sí,46,120,ATTACH COMPLETO EN RED,sin prueba,sin prueba,sin prueba
+20261216-121242,sí,44,120,ATTACH COMPLETO EN RED,sí,sí,sí

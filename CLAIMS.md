@@ -35,12 +35,13 @@ Los ID no se reutilizan. «Archivada: no» significa que la evidencia no está e
 |---|---|---|---|---|---|---|
 | C-20 | OAI se mantiene 300 s en el aire con X300 | MEDIDO | FAIL: solo 1 de las 6 sesiones en la PC de laboratorio llegó a 300 s | [prueba de campo](docs/campo.md) | no | 2026-12-10 |
 | C-21 | En la sesión 6 el módulo marcó `CSQ 24` (con `CEREG 2,0`) en 12 de 27 sondeos | MEDIDO | observado; **sin interpretar** | resumen de la sesión 6; falta el orden en `modem.log` | no | 2026-12-10 |
-| C-22 | Un módulo NB-IoT comercial se registra contra OAI + fork | MEDIDO | NOT_TESTED con los parches C-13, C-14 y C-25; sin ellos, ningún registro | — | — | — |
+| C-22 | Un módulo NB-IoT comercial se registra contra OAI + fork | MEDIDO | PASS con fix21 | [Registro del SIM7000G](docs/bitacoras/2026-12-16.md) | privada | 2026-12-16 |
 | C-23 | Potencia real y espectro emitidos por el USRP | MEDIDO | NOT_TESTED | — | — | — |
 | C-24 | Un receptor independiente (srsRAN 23.11) decodifica MIB, SIB1 y SIB2 de la señal de OAI (capa física de campo: banda 8, 25 PRB; red cambiada a 001/01 porque el MME local rechaza 999/70), sin ruido y **compensando 500 Hz**. Sin compensar, solo el MIB | MEDIDO (radio falsa) | PASS | Captura de 15 s; receptor con su búfer de archivo corregido; sin seguimiento de frecuencia en modo archivo | no | 2026-12-13 |
 | C-25 | OAI escribe datos sobre las señales de referencia (símbolos 5, 7 y 12) en NPDSCH y NPDCCH. Con la fase corregida (C-27) y ruido añadido (SNR −6 dB a 1,92 Msps) el SIB2 falla 3 de 3 veces sin parche y ninguna con él | MEDIDO (ruido simulado) | PASS | `patch-nbiot-nrs.py`; 3 semillas, un solo receptor, solo ruido blanco | no | 2026-12-13 |
 | C-27 | En modo in-band OAI no aplica a NPDSCH/NPDCCH la rotación de fase por símbolo que TS 36.211 §10.2.8 asigna a la estación base; un receptor lo ve como un desfase de unos 500 Hz | MEDIDO (radio falsa) y LEÍDO | sin corregir; efecto sobre un módulo real no comprobado | Norma V14.2.0; decodificación con y sin compensación | no | 2026-12-13 |
 | C-26 | OAI anuncia modo in-band (mismo PCI) pero no transmite ninguna señal LTE, ni CRS. Si un módulo las usa, su recepción empeoraría | HIPÓTESIS | no comprobado con un módulo | Símbolos de control vacíos en la captura | no | 2026-12-13 |
+| C-28 | El SIM7000G entregó un datagrama UDP de 20 bytes al PGW-U mediante CP2 | MEDIDO | PASS para una entrega de subida | [Sesión 121242](docs/bitacoras/2026-12-16.md) | privada | 2026-12-16 |
 
 ## Modelos
 

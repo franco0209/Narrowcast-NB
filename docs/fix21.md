@@ -2,12 +2,13 @@
 
 Prueba opcional de datos de subida desde Radio de campo en [UDP con CP2](udp-cp.md).
 
-El módem informó `+CEREG: 2,1` y el MME registró `Attach complete`. Hubo dos registros con fix19 y otros dos al primer acceso con fix21 (sesiones 104601 y 105111, segundos 44 y 46). Las sesiones terminaron a los 120 s. Se probó un módem con RNTI fijo. La sesión 115330 desde el panel también confirmó el registro en el segundo 46 con la imagen recompilada. El transporte UDP de CP2 se ha probado con UE emulado. Quedan por demostrar la reconexión prolongada y los datos físicos.
+El módem informó `+CEREG: 2,1` y el MME registró `Attach complete`. Hubo dos registros con fix19 y otros dos al primer acceso con fix21 (sesiones 104601 y 105111, segundos 44 y 46). Las sesiones terminaron a los 120 s. Se probó un módem con RNTI fijo. La sesión 115330 desde el panel también confirmó el registro en el segundo 46 con la imagen recompilada. La sesión 121242 aportó el sexto registro y la [primera entrega física UDP con CP2](bitacoras/2026-12-16.md). Queda pendiente comprobar la continuidad tras el segundo acceso.
 
 | Componente | Versión usada |
 |---|---|
 | eNB | [OAI 8bb4c94](https://github.com/franco0209/oai-nbiot/commit/8bb4c9461169e242f7a458b2ddf69d65eb4a1c74), fuentes de campo-fix21 |
 | MME | [Open5GS 2061986](https://github.com/franco0209/open5gs-nbiot/commit/2061986c2083d711083c5f95551f9fce91d299e0), campo-cp1 |
+| MME para UDP | [Open5GS 0efff7c](https://github.com/franco0209/open5gs-nbiot/commit/0efff7c8e84d2687b9a39de1c9a9e4d082e60434), campo-cp2 |
 | PGW-C y PCRF | [Open5GS f290f6a](https://github.com/franco0209/open5gs-nbiot/commit/f290f6af3ba902b897d444b24429b187343dffe4), soporte de RAT 8 |
 | HSS, SGW-C, SGW-U y PGW-U | Imagen local del laboratorio |
 
