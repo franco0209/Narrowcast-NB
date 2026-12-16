@@ -193,7 +193,7 @@ services:
   # coincidir con su rev=, lo comprueba tests/test_versiones.py). La antigua :local solo con OAI_IMAGE explícito.
   enb-nbiot:
     profiles: [radio]
-    image: ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:campo-4aeb77c}
+    image: ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:campo-8bb4c94}
     container_name: nb-enb-nbiot
     command: ["/scripts/oai-enb-start.sh"]
     cap_add: [SYS_NICE]      # OAI fija prioridad de tiempo real a sus hilos; sin esto aborta ("Error setting thread priority")
@@ -210,7 +210,7 @@ services:
   # (Laboratorio > OAI). Crear una vez: docker compose --profile oailab create oai-lab
   oai-lab:
     profiles: [oailab]
-    image: ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:campo-4aeb77c}   # la misma que sale a campo
+    image: ${OAI_IMAGE:-narrowcast-nb/oai-nbiot:campo-8bb4c94}   # la misma que sale a campo
     container_name: nb-oai-lab
     entrypoint: ["sh", "/scripts/oai-lab-start.sh"]
     cap_add: [SYS_NICE]

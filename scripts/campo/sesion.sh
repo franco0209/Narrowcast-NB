@@ -34,7 +34,7 @@ netstats() {
   done
   ethtool -S "$NIC" 2>/dev/null | sed -n 's/^ *\([a-z_0-9]*\): \([0-9]*\)$/\1 \2/p'; }
 netstats > "$L/red_antes.txt"; [ -n "$NIC" ] && echo "$NIC" > "$L/red_nic.txt"
-modem() { [ -n "$MP" ] && [ -e "$PORT" ] && timeout 15 "$MP" connect "$PORT" exec "$1" 2>&1; }
+modem() { [ -n "$MP" ] && [ -e "$PORT" ] && timeout 20 "$MP" connect "$PORT" exec "$1" 2>&1; }
 N0=$(( $(docker logs nb-mme 2>&1 | wc -l) + 1 ))
 cleanup() {
   local salida=$?
@@ -52,12 +52,21 @@ cleanup() {
   docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} inicio={{.State.StartedAt}} fin={{.State.FinishedAt}}' nb-enb-nbiot > "$L/contenedor.txt"
   netstats > "$L/red_despues.txt"
   if [ -n "$MP" ] && [ -e "$PORT" ] || [ -n "${MPID:-}" ]; then
-    if modem "import at; print(at.at('AT+CFUN=0',6000)); print(at.at('AT+CFUN?',2000))" > "$L/apagado.log" &&
+    if modem "import at; print(at.at('AT+CFUN=0',10000)); print(at.at('AT+CFUN?',2000))" > "$L/apagado.log" &&
         grep -q '+CFUN: 0' "$L/apagado.log"; then log "módem: radio apagada (CFUN=0)"
     else log "ALERTA: módem, apagado sin confirmar"; salida=1; fi
   fi
   docker stop -t 2 nb-cap >/dev/null 2>&1
   docker logs nb-mme 2>&1 | tail -n +"$N0" | sed 's/\x1b\[[0-9;]*m//g' > "$L/mme.log"
+  # El contenedor persiste entre sesiones. Descartar trazas de un arranque anterior.
+  if [ "$(docker inspect -f '{{index .Config.Labels "narrowcast.trace"}}' nb-enb-nbiot 2>/dev/null)" = 1 ]; then
+    if timeout 15 docker cp nb-enb-nbiot:/tmp/nb-trace.bin "$L/trace.tmp" &&
+       [ "$L/trace.tmp" -nt "$L/imagen.txt" ]; then
+      mv "$L/trace.tmp" "$L/nb-trace.bin"
+    else
+      log "Sin traza UHD reciente para esta sesión"
+    fi
+  fi
   informe
   exit "$salida"
 }
@@ -90,6 +99,10 @@ done
 REST=$(( 10#$DUR - ($(date +%s)-T0) - 15 ))
 if [ "$S1" = 1 ] && [ -n "$MP" ] && [ -e "$PORT" ] && kill -0 $RFPID 2>/dev/null && [ $REST -gt 20 ]; then
   log "módem: solicitud de encendido, sondeo $REST s"
+  if [[ ${CAMPO_FIX21:-0} == 1 ]]; then
+    PYTHONUNBUFFERED=1 "$MP" connect "$PORT" exec "margen=$REST
+$(cat scripts/campo/sondeo-fix21.py)" >> "$L/modem.log" 2>&1 &
+  else
   PYTHONUNBUFFERED=1 "$MP" connect "$PORT" exec "
 import at, time
 print(at.at('AT+CFUN=1',8000)); time.sleep(2); print(at.at('AT+CEREG=2',2000)); print(at.at('AT+COPS=0',3000))
@@ -99,6 +112,7 @@ while time.ticks_diff(time.ticks_ms(),t) < $REST*1000:
     print(s, ' | '.join(at.at(c,2500).replace(chr(13),' ').replace(chr(10),' ') for c in ('AT+CEREG?','AT+CPSI?','AT+CSQ')))
     time.sleep(3)
 " >> "$L/modem.log" 2>&1 &
+  fi
   MPID=$!
 elif [ ! -e "$PORT" ]; then log "módem no conectado ($PORT): la sesión sigue sin él"
 else log "sin sondeo del módem (S1=$S1, margen restante=$REST s). Verificar mpremote y duración."; fi

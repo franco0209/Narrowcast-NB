@@ -1,6 +1,6 @@
 # Pruebas de campo: eNB OAI con USRP y un módulo NB-IoT
 
-**Todavía no hay registro por radio.** Scripts y su uso: [`scripts/campo/`](../scripts/campo/README.md).
+**Registro físico confirmado con el SIM7000G.** Para reproducirlo usa [el perfil fix21](fix21.md). Los pasos genéricos siguientes corresponden al laboratorio anterior.
 
 **¿Vas a campo? Sigue el §3 en orden.**
 

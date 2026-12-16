@@ -2,6 +2,7 @@
 import argparse
 import json
 import re
+import struct
 import time
 from pathlib import Path
 
@@ -66,6 +67,41 @@ def recepcion(e):
     if "[recv] X300" in e:
         return dict(motivo="registro X300 incompleto")
     return None
+
+
+# UHD escribe indicadores consecutivos sin salto de línea. El umbral solo
+# filtra texto ordinario, no mide paquetes perdidos ni duración de la caída.
+RACHA_L = re.compile(r"L{32,}")
+
+
+def traza_uhd(path):
+    """Formato narrowcast.trace=1, little endian. Orden de observación en host."""
+    if not path.is_file():
+        return None
+    fila = struct.Struct("<5q4i")
+    if not path.stat().st_size or path.stat().st_size % fila.size:
+        return {"error": "tamaño inválido"}
+    primero = {}
+    anterior = None
+    with path.open("rb") as f:
+        while raw := f.read(fila.size):
+            inicio, fin, _, _, _, _, codigo, _, tx = fila.unpack(raw)
+            if not inicio:  # reserva preasignada
+                break
+            if fin < inicio or tx not in (0, 1):
+                return {"error": "fila inválida"}
+            tipo = "tx" if tx else "rx"
+            if codigo and tipo not in primero and not (tx and codigo == 1):
+                dato = {"codigo": codigo, "fin_ns": fin}
+                if tx and anterior and anterior[0] == 0:
+                    dato["desde_rx_us"] = round((inicio - anterior[1]) / 1000, 1)
+                primero[tipo] = dato
+            anterior = tx, fin
+    if not anterior:
+        return {"error": "sin muestras"}
+    if "rx" in primero and "tx" in primero:
+        primero["rx_menos_tx_us"] = round((primero["rx"]["fin_ns"] - primero["tx"]["fin_ns"]) / 1000, 1)
+    return primero
 
 
 def diagnosticar(d):
@@ -152,6 +188,10 @@ def diagnosticar(d):
     else:
         estado, accion = "SIN NPRACH OBSERVADO", "Contrastar CEREG, CPSI, banda y PLMN con una medición independiente de la celda."
     avisos = []
+    racha = max((m.end() - m.start() for m in RACHA_L.finditer(e)), default=0)
+    if racha:
+        avisos.append(f"Ráfaga de {racha} marcas L consecutivas de UHD. "
+                      "Revisar temporización TX y contrastar con RX y los contadores de Ethernet.")
     if "RADIO FALSA" in e or "[INJ] periodo" in e:
         avisos.append("Simulación detectada. No acredita recepción por USRP.")
     if "apagado sin confirmar" in h:
@@ -173,7 +213,7 @@ def diagnosticar(d):
     def segundos(t):
         return 3600 * int(t[1]) + 60 * int(t[2]) + int(t[3])
     duracion = (segundos(cierre) - segundos(inicio)) % 86400 if inicio and cierre else None
-    return dict(docker_exit=int(docker[1]) if docker else None, duracion_s=duracion, estado=estado, accion=accion, hito=tramo, eventos=eventos, lineas_enb=lineas,
+    return dict(traza=traza_uhd(d / "nb-trace.bin"), racha_l_max=racha, docker_exit=int(docker[1]) if docker else None, duracion_s=duracion, estado=estado, accion=accion, hito=tramo, eventos=eventos, lineas_enb=lineas,
                 rx=rx, nic=nic, codigo=rc, limite_s=int(fin[1]) if fin and rc == 124 else None,
                 cpsi=cpsi[-1].upper() if cpsi else None,
                 cereg=estados[-1] if estados else None, estados=sorted(set(estados)),
@@ -186,6 +226,9 @@ def informe(x):
     yield "Diagnóstico de campo | " + x["estado"]
     for aviso in x["avisos"]:
         yield "Aviso: " + aviso
+    traza = x.get("traza")
+    if traza is not None:
+        yield "Traza UHD (tiempos del host, TX asíncrona): " + str(traza)
     yield "Primero: " + x["accion"]
     yield "Etapa más avanzada observada en el eNB: " + x["hito"]
     yield "Eventos del eNB (cantidad y primera línea):"
@@ -219,6 +262,9 @@ def vivo(d):
             while True:
                 pos = f.tell()
                 linea = f.readline()
+                if nombre == "enb.log" and "UHD L" not in vistos and RACHA_L.search(linea):
+                    vistos.add("UHD L")
+                    print("eNB | Ráfaga de marcas L de UHD. Revisar temporización TX.", flush=True)
                 if not linea.endswith("\n"):
                     f.seek(pos)
                     break

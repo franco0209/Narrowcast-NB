@@ -1,0 +1,14 @@
+band: 8
+earfcn: 3500
+dl_freq_hz: 930000000
+ul_freq_hz: 885000000
+tx_gain: 0
+modo: antena
+atenuacion_db: 0
+duracion_max_s: 120
+portadora_libre: no
+antena_autorizada: no
+autorizado_por:
+mcc: "999"
+mnc: "70"
+n_rb_dl: 25

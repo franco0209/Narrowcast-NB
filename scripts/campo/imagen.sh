@@ -2,7 +2,7 @@
 # Construye y prueba una imagen separada. No toca :local ni inicia el eNB.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-rev=4aeb77c1146abda44e56ac7118c6a5f619d9d399
+rev=8bb4c9461169e242f7a458b2ddf69d65eb4a1c74
 image=narrowcast-nb/oai-nbiot:campo-${rev:0:7}
 if [[ ${1:-} == --nombre ]]; then echo "$image"; exit; fi
 verificar() {
@@ -37,6 +37,6 @@ if ! git -C "$repo" cat-file -e "$rev^{commit}" 2>/dev/null; then
   git -C "$repo" fetch --depth=1 https://github.com/franco0209/oai-nbiot.git "$rev"
 fi
 git -C "$repo" archive -o "$tmp/oai.tar" "$rev"
-DOCKER_BUILDKIT=1 docker build --network none --build-arg REV="$rev" --build-arg JOBS="${JOBS:-4}" \
+docker build --network none --build-arg REV="$rev" --build-arg JOBS="${JOBS:-4}" \
   -f docker/oai-nbiot/Dockerfile.campo -t "$image" "$tmp"
 verificar

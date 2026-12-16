@@ -1,0 +1,45 @@
+# Aplicar después de compose.yaml y compose.usrp-red.yaml.
+services:
+  mme:
+    image: narrowcast-nb/open5gs:campo-cp1
+    build:
+      args:
+        OPEN5GS_COMMIT: 2061986c2083d711083c5f95551f9fce91d299e0
+    volumes:
+      - ./data/campo/mme.yaml:/etc/open5gs/mme.yaml:ro
+  pgwc: &campo_pgw
+    image: narrowcast-nb/open5gs:campo-f290f6a
+    build:
+      args:
+        OPEN5GS_COMMIT: f290f6af3ba902b897d444b24429b187343dffe4
+  pcrf: *campo_pgw
+  enb-nbiot:
+    image: ${FIX21_IMAGE:-narrowcast-nb/oai-nbiot:campo-8bb4c94}
+    environment:
+      CAMPO_FIX21: "1"
+      OAI_NB_TX4: "1"
+      OAI_NB_REL135: "1"
+      OAI_NB_CRS: "0"
+      OAI_NB_OPMODE: "standalone"
+      OAI_NB_TX_SHIFT: "2"
+      OAI_NB_UL_1807: "1"
+      OAI_NB_FIX16: "1"
+      OAI_NB_UL_CFO: "0"
+      OAI_NB_USS_G8: "1"
+      OAI_NB_CP_CIOT: "1"
+      OAI_NB_TURBO2: "1"
+      OAI_NB_UL_DUMP_MAX: "30000"
+
+      OAI_NB_UL_DUMP: "/iq/ul.iq"
+    volumes:
+      - ./config/oai/enb.fix21.conf.tmpl:/config/enb.nbiot.conf.tmpl:ro
+      - ${FIX21_RAM:-/dev/shm/nb-campo}/iq:/iq
+      - ${FIX21_RAM:-/dev/shm/nb-campo}/tmp:/tmp
+    cpuset: "12-15"
+    cap_add:
+      - SYS_NICE
+      - IPC_LOCK
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1

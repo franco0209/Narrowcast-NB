@@ -1,5 +1,6 @@
 """Pruebas sin USRP. La sesión integrada solo utiliza dobles locales."""
 import json
+import struct
 import shutil
 import subprocess
 import sys
@@ -29,6 +30,18 @@ class Campo(unittest.TestCase):
             (self.d / nombre).write_text(texto)
         return diagnosticar(self.d)
 
+    def test_traza_uhd(self):
+        def fila(inicio, fin, evento, tx):
+            return struct.pack("<5q4i", inicio, fin, 0, 0, -1, 7680, evento, 7, tx)
+        ruta = self.d / "nb-trace.bin"
+        ruta.write_bytes(fila(10, 1000, 0, 0) + fila(3000, 4000, 2, 1)
+                         + fila(4500, 6000, 8, 0) + bytes(56))
+        t = self.analizar()["traza"]
+        self.assertEqual(t["tx"], {"codigo": 2, "fin_ns": 4000, "desde_rx_us": 2.0})
+        self.assertEqual(t["rx_menos_tx_us"], 2.0)
+        ruta.write_bytes(b"corta")
+        self.assertIn("error", self.analizar()["traza"])
+
     def test_x300(self):
         for codigo, motivo in ((1, "TIMEOUT"), (8, "OVERFLOW"), (12, "ALIGNMENT")):
             e = "\x1b[31m" + RX.replace("code=8", "code=" + str(codigo)) + "\x1b[0m\nexit_fun"
@@ -38,6 +51,13 @@ class Campo(unittest.TestCase):
         for motivo in ("timestamp discontinuity", "RX retry deadline", "missing timestamp"):
             x = self.analizar(RX.replace("UHD RX error", motivo).replace("code=8", "code=0"))
             self.assertEqual(x["rx"]["motivo"], motivo)
+
+    def test_rafaga_uhd(self):
+        x = self.analizar("U" + "L" * 150 + "D" + RX + "\n" + "L" * 45)
+        self.assertEqual(x["racha_l_max"], 150)
+        self.assertEqual(x["estado"], "RX OVERFLOW")
+        self.assertTrue(any("temporización TX" in a for a in x["avisos"]))
+        self.assertEqual(self.analizar("L" * 31)["racha_l_max"], 0)
 
     def test_legacy(self):
         x = self.analizar("rx_rf: Asked for 7680 samples, got 3036 from USRP")

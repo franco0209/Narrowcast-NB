@@ -5,7 +5,9 @@ ARG JOBS=4
 LABEL org.opencontainers.image.revision="${REV}" \
       org.opencontainers.image.source="https://github.com/franco0209/oai-nbiot"
 WORKDIR /opt/oai
-RUN --mount=type=bind,target=/src bash -ec '\
+COPY oai.tar /src/oai.tar
+LABEL narrowcast.trace="1"
+RUN bash -ec '\
   cp cmake_targets/lte_build_oai/CMakeLists.txt /tmp/enb.cmake; \
   grep -q OAI_USRP /tmp/enb.cmake; grep -q Rel14 /tmp/enb.cmake; \
   cd /opt; rm -rf /opt/oai; mkdir oai; cd oai; \
