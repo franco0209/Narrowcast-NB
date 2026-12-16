@@ -1,5 +1,11 @@
 # Aplicar después de compose.yaml y compose.usrp-red.yaml.
 services:
+  app:
+    image: narrowcast-nb/app:campo-fix21
+    environment:
+      FIELD_SOCKET: /run/campo/control.sock
+    volumes:
+      - ./.campo:/run/campo:ro
   mme:
     image: narrowcast-nb/open5gs:campo-cp1
     build:

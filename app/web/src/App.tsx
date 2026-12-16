@@ -59,7 +59,7 @@ export default function App() {
   const state: Record<string, [string, string]> = {
     nucleo: total ? [`${run} de ${total} servicios`, run >= total ? "ok" : "bad"] : ["sin datos", ""],
     suscriptores: [`${st.core.subscribers.length} SIM dadas de alta`, ""],
-    radio: st.radio.running ? ["EMITIENDO", "hot"] : ["apagada", ""],
+    radio: st.radio.running ? ["EMITIENDO", "hot"] : st.radio.unknown ? ["sin conexión", "bad"] : st.radio.preparing ? ["sesión en curso", "hot"] : ["apagada", ""],
     enlace: online ? [`${online} en línea`, "ok"] : ["sin dispositivos", ""],
   };
   const View = TABS.find((t) => t[0] === tab)![2];
@@ -86,7 +86,7 @@ export default function App() {
         </nav>
         <div className="side-foot">
           <button className={`rf ${st.radio.running ? "hot" : ""}`} onClick={() => open("radio")}>
-            <i /><span>{st.radio.running ? "RF EMITIENDO" : "RF apagada"}</span>
+            <i /><span>{"RF " + state.radio[0]}</span>
           </button>
           <Clock />
         </div>

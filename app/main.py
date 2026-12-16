@@ -4,6 +4,7 @@ import csv
 import json
 import os
 import re
+import socket
 import subprocess
 import threading
 import time
@@ -119,6 +120,74 @@ radio = {"running": False, "started": None, "deadline": None, "timer": None, "la
 radio_lock = threading.Lock()
 
 
+FIELD_SOCKET = os.environ.get("FIELD_SOCKET")
+
+
+def field_request(action, body=None):
+    if not FIELD_SOCKET:
+        raise HTTPException(409, "El perfil de campo no está activo.")
+    try:
+        with socket.socket(socket.AF_UNIX) as client:
+            client.settimeout(8)
+            client.connect(FIELD_SOCKET)
+            client.sendall(json.dumps({**(body or {}), "action": action}).encode()+b"\n")
+            reply = json.loads(client.makefile("rb").readline(65536))
+    except (OSError, ValueError):
+        raise HTTPException(503, "Sin conexión con el servicio de campo de labs.")
+    if "detail" in reply:
+        raise HTTPException(409, reply["detail"])
+    return reply
+
+
+@app.get("/api/campo")
+def field_get():
+    if not FIELD_SOCKET:
+        return {"enabled": False}
+    return {"enabled": True, **field_request("status")}
+
+
+@app.post("/api/campo/{action}")
+def field_action(action: str, request: Request, body: dict):
+    # Solo solicitudes JSON de la propia interfaz, sin comandos ni rutas del cliente.
+    if request.headers.get("X-Narrowcast") != "campo" or request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
+        raise HTTPException(403, "Usa el panel local de campo.")
+    if action not in {"core", "host", "modem", "off", "scan", "session", "stop"}:
+        raise HTTPException(404, "Acción desconocida")
+    if len(json.dumps(body)) > 1500:
+        raise HTTPException(400, "Solicitud demasiado larga")
+    return {"enabled": True, **field_request(action, body)}
+
+
+@app.get("/api/campo/history")
+def field_history():
+    rows = []
+    for path in sorted((DATA_DIR/"campo").glob("sesion-????????-??????"), reverse=True)[:100]:
+        if not re.fullmatch(r"sesion-\d{8}-\d{6}", path.name):
+            continue
+        try:
+            d = json.loads((path/"diagnostico.json").read_text())
+        except (OSError, ValueError):
+            continue
+        modem = bool({1, 5}.intersection(d.get("estados", [])))
+        mme = d.get("attach") == "complete"
+        first = ip = None
+        if modem:
+            try:
+                with (path/"modem.log").open(errors="replace") as logfile:
+                    sample = logfile.read(256 * 1024)
+                when = re.search(r"(?m)^(\d+) .*?\+CEREG:\s*2,[15]\b", sample)
+                address = re.search(r"\+CGPADDR:\s*\d+,(10\.58\.0\.\d{1,3})\b", sample)
+                first = int(when[1]) if when else None
+                ip = address[1] if address else None
+            except OSError:
+                pass
+        rows.append(dict(id=path.name[7:], modem=modem, mme=mme, seconds=d.get("duracion_s"),
+                         first=first, ip=ip,
+                         status=d.get("estado"), hint=d.get("accion"), stage=d.get("hito"),
+                         events=d.get("eventos"), warnings=d.get("avisos", [])))
+    return rows
+
+
 def radio_state():
     return {"running": radio["running"], "started": radio["started"], "deadline": radio["deadline"], "last_stop": radio["last_stop"]}
 
@@ -230,6 +299,8 @@ def radio_get():
 
 @app.put("/api/radio/plan")
 def radio_plan_put(plan: dict):
+    if FIELD_SOCKET:
+        raise HTTPException(409, "Usa el perfil de campo X300 en Radio.")
     if radio["running"]:
         raise HTTPException(409, "No se puede editar el plan mientras se transmite")
     # Solo se reescriben las líneas de PLAN_KEYS; la red (NET_KEYS), otras claves y los comentarios quedan como estaban.
@@ -257,6 +328,8 @@ class StartReq(BaseModel):
 
 @app.post("/api/radio/start")
 def radio_start(req: StartReq):
+    if FIELD_SOCKET:
+        raise HTTPException(409, "Usa el perfil de campo X300 en Radio.")
     if req.confirm.strip().upper() != "EMITIR":
         raise HTTPException(400, 'Escribe EMITIR para confirmar')
     if radio["running"]:
@@ -284,6 +357,11 @@ def radio_start(req: StartReq):
 
 @app.post("/api/radio/stop")
 def radio_stop():
+    if FIELD_SOCKET:
+        try:
+            field_request("stop")
+        except HTTPException:
+            pass
     stop_radio("detenido a mano")
     return radio_state()
 
@@ -692,6 +770,8 @@ def oai_watchdog():
 
 @app.post("/api/oai-lab/{action}")
 def oai_lab(action: str):
+    if FIELD_SOCKET and action == "start" and field_request("status")["job"]:
+        raise HTTPException(409, "Hay una operación de campo en curso.")
     """Enciende o apaga el eNB de OAI con radio falsa del Laboratorio (no emite RF; no es el eNB real del perfil «radio»)."""
     if action not in ("start", "stop"):
         raise HTTPException(404, "acción desconocida")

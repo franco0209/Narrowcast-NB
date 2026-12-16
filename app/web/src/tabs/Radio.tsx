@@ -1,3 +1,4 @@
+import Campo from "./Campo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "../components/ui";
 import { api, bus, yes } from "../lib";
@@ -12,6 +13,12 @@ const defaultPlan = (b = 3): Record<string, string> => ({ band: String(b), earfc
 const HOLD_MS = 1500;
 
 export default function Radio() {
+  const field = useStore(s => s.field);
+  if (!field) return <p>Consultando el equipo…</p>;
+  return field.enabled || field.offline ? <Campo /> : <RadioManual />;
+}
+
+function RadioManual() {
   const radio = useStore((s) => s.radio);
   const [plan, setPlan] = useState<Record<string, string>>(defaultPlan());
   const [saved, setSaved] = useState("");

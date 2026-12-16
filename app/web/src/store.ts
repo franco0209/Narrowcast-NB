@@ -8,6 +8,7 @@ interface State {
   core: { containers: any[]; subscribers: any[]; error: any };
   devices: Record<string, Dev>;
   radio: any;
+  field?: any;
   events: string[];
   toasts: Toast[];
 }
@@ -50,6 +51,19 @@ let started = false;
 export function startRealtime() {
   if (started) return;
   started = true;
+  const pollField = async () => {
+    try {
+      const field = await api("/api/campo");
+      if (!field.enabled) { setState({field}); return; }
+      const active = field.job === "session";
+      setState({field, radio: {running: field.tx, preparing: active && !field.tx, started: field.txStart, deadline: field.txStart + 120}});
+      setTimeout(pollField, field.job ? 1000 : 4000);
+    } catch {
+      setState({field: {error: "No se pudo consultar el servicio de campo.", offline: true}, radio: {unknown: true}});
+      setTimeout(pollField, 4000);
+    }
+  };
+  pollField();
   refreshCore();
   setInterval(refreshCore, 5000);
   const es = new EventSource("/api/stream");
@@ -57,8 +71,8 @@ export function startRealtime() {
     const e = JSON.parse(m.data);
     if (e.type === "lab" || e.type === "lab_link" || e.type === "cap") return bus.emit(e.type, e);
     if (e.type === "subs") { bus.emit("subs"); refreshCore(); return; }
-    if (e.type === "hello") { setState({ devices: e.devices, radio: e.radio }); return; }
-    if (e.type === "radio") {
+    if (e.type === "hello") { setState({ devices: e.devices, radio: state.field?.enabled ? state.radio : e.radio }); return; }
+    if (e.type === "radio" && !state.field?.enabled) {
       setState({ radio: e.radio });
       if (e.reason) { addEvent("Radio: " + e.reason); toast("Radio: " + e.reason); }
       bus.emit("radio");

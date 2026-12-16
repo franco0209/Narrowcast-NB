@@ -9,6 +9,27 @@ El módem informó `+CEREG: 2,1` y el MME registró `Attach complete`. Hubo dos 
 | PGW-C y PCRF | [Open5GS f290f6a](https://github.com/franco0209/open5gs-nbiot/commit/f290f6af3ba902b897d444b24429b187343dffe4), soporte de RAT 8 |
 | HSS, SGW-C, SGW-U y PGW-U | Imagen local del laboratorio |
 
+## Operación desde el panel de Radio
+
+En labs abre [Radio de campo](http://127.0.0.1:8080/#radio). Desde otro equipo usa un túnel SSH hacia el puerto local 8080 de labs. Mantén el panel en la interfaz de bucle local porque controla Docker y el equipo físico.
+
+1. En **Aplicar ajustes**, confirma el diálogo de Ubuntu en el escritorio de labs. El servicio del usuario usa PolicyKit y comprueba la IRQ efectiva y fair_server. Si no aparece el diálogo, revisa que haya una sesión gráfica con agente de autenticación. El navegador nunca recibe la contraseña.
+2. **Aplicar núcleo** genera la configuración 999/70 y activa las imágenes de campo. Puede interrumpir conexiones. Si el panel ya confirma los tres servicios y el MME, puedes conservarlos.
+3. Con el módulo alimentado y MicroPython instalado, **Preparar módem** configura B8 y comprueba CFUN 0. **Hacer barrido** recibe ambas frecuencias. Un resultado libre vale 120 segundos y se invalida al cambiar los ajustes.
+4. Selecciona la conexión física real. Para cable indica la atenuación instalada. Para antena se requiere permiso escrito vigente. Revisa quién autoriza y confirma la sesión. El botón de inicio activa el módem y el eNB, repite los controles de campo y limita el eNB a 120 s. **Detener ahora** solicita la parada. Comprueba el cierre del eNB y CFUN 0 en Actividad.
+5. En **Sesiones de campo**, despliega el diagnóstico para ver los hitos, CEREG, Attach complete, tiempo hasta el registro e IP cuando estén disponibles. Los datos de diferentes SIM en una misma sesión podrían confundirse. Este perfil está diseñado para una sola.
+
+### Instalación del panel en otro equipo de laboratorio
+
+Requiere el laboratorio base, las imágenes indicadas abajo, Linux con systemd de usuario y PolicyKit, Python con NumPy, acceso a Docker y mpremote en `~/.venv-esp/bin/mpremote`. El perfil de CPU, interfaz y puerto serie corresponde a labs. Desde la raíz de la copia que vaya a operar el equipo, con el núcleo ya activo, instala el servicio y levanta únicamente la interfaz.
+
+```bash
+scripts/campo/instalar-panel.sh
+docker compose -f compose.yaml -f compose.usrp-red.yaml -f compose.fix21.yaml up -d --build --no-deps app
+```
+
+El servicio se inicia al entrar en la sesión de usuario. Tras actualizar el puente local reinicia `narrowcast-campo.service` con systemctl de usuario cuando no haya ninguna sesión de campo. El socket privado está en `.campo/`. El perfil de campo bloquea el arranque manual antiguo. El Compose básico conserva el modo manual de laboratorio. Mantén el perfil de campo al recrear la app.
+
 ## Recuperar el laboratorio sin emitir
 
 Desde la raíz, prepara las dependencias del [README](../README.md) y el [módulo](../firmware/t-sim7000g-micropython/README.md). Restaura el archivo privado `.env` y el abonado del HSS o aprovisiona la SIM de laboratorio con su K y OPc. Conserva el estado de autenticación de la SIM. El panel antiguo de labs debe reconstruirse desde main antes de editar el plan en él.

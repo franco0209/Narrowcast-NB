@@ -1,0 +1,25 @@
+.fx-band{display:flex;flex-wrap:wrap;justify-content:space-between;gap:14px 22px;background:#111c35;color:#fff;padding:19px 24px;border-radius:14px;margin-bottom:16px}
+.fx-band small,.fx-band b,.fx-step small{display:block}
+.fx-band small{color:#acbfde}.fx-band b{font-size:19px;font-variant-numeric:tabular-nums}
+.fx-cols{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(330px,1fr);gap:16px}
+.fx-step{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:12px;padding:16px 0;border-top:1px solid var(--line)}
+.fx-step i{background:var(--card2);border:1px solid var(--line);border-radius:50%;font:600 14px/30px system-ui;text-align:center}
+.fx-step i.done{background:#d1fae5;color:#047857;border-color:#a7f3d0}
+.fx-step small{margin-top:4px;font-size:13px}
+.fx fieldset{border:0;margin:0;padding:0;display:grid;gap:13px;min-width:0}
+.fx label{font-size:13px;font-weight:600;display:grid;gap:5px}
+.fx input:not([type=checkbox]){width:100%;min-width:0;color:var(--fg);padding:9px 11px;border:1px solid var(--line);background:var(--card2);border-radius:8px;font:inherit}
+.fx label.fx-check{display:flex;align-items:flex-start;gap:9px;font-weight:400}
+.fx-check input{flex:none;width:18px;height:18px;accent-color:var(--accent)}
+.fx .fx-stop,.fx .fx-go:enabled{background:#b91c1c;width:100%}
+.fx-live{text-align:center;padding:32px 0}.fx-live strong{font-size:32px}
+.fx-log{color:#b8f2d1;background:#101b30;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:10px;font:13px/1.65 monospace;margin-bottom:0}
+.fx summary{cursor:pointer;color:var(--accent);font-size:14px}
+.fx-history summary{display:grid;grid-template-columns:1fr 1.4fr 55px;gap:8px;color:var(--fg);padding:12px 0;border-top:1px solid var(--line)}
+.fx-history summary span:first-child:before{content:"› ";color:var(--accent);font-weight:bold}
+.fx-history[open] summary span:first-child:before{content:"⌄ "}
+.fx-history summary span:last-child{text-align:right}.fx-ok{color:var(--ok)}
+.fx-detail{padding:14px;background:var(--card2);font-size:14px;margin-bottom:12px}
+@media(max-width:1190px){.fx-cols{display:block}}
+@media(max-width:720px){.fx-step{grid-template-columns:30px 1fr}.fx-step button{grid-column:2}.fx-history summary{grid-template-columns:1fr auto}.fx-history b{grid-row:2;grid-column:1/-1}.fx-band b{font-size:16px}.fx-band{padding:16px}}
+.fx-metrics{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}

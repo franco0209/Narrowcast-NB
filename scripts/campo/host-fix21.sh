@@ -15,6 +15,7 @@ case ${1:-} in
     for cpu in 12 13 14 15; do
       [[ -w $rt/cpu$cpu/runtime ]] || { echo "Falta fair_server CPU $cpu"; exit 1; }
     done
+    if [[ -n ${PKEXEC_UID:-} ]]; then export SUDO_USER=$(id -un "$PKEXEC_UID"); fi
     scripts/campo/ajustes-host.sh
     for cpu in 12 13 14 15; do echo 0 > "$rt/cpu$cpu/runtime"; done
     echo 8 > "$dir/smp_affinity_list"

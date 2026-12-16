@@ -10,6 +10,7 @@ dc=(docker compose -f compose.yaml -f compose.usrp-red.yaml -f compose.fix21.yam
 case ${1:-} in
   "") "${dc[@]}" --profile radio config -q; echo "Compose válido"; exit ;;
   --nucleo)
+    export RF_PLAN=config/oai/fix21.example.yaml
     scripts/oai-enb-start.sh --validar-plan
     scripts/campo/preparar-red.sh --nbiot
     "${dc[@]}" up -d --no-deps --no-build mme pgwc pcrf

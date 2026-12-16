@@ -28,7 +28,7 @@ export default function Resumen() {
   const kpis: [any, string, string][] = [
     [`${run}/${total || "-"}`, "servicios del núcleo activos", total && run === total ? "ok" : "warn"],
     [core.subscribers.length, "suscriptores (SIM)", ""],
-    [radio.running ? "EMITIENDO" : "apagada", "radiofrecuencia", radio.running ? "bad" : "ok"],
+    [radio.running ? "EMITIENDO" : radio.unknown ? "sin conexión" : radio.preparing ? "en sesión" : "apagada", "radiofrecuencia", radio.running || radio.unknown ? "bad" : "ok"],
     [onl.length ? onl.map(([i]) => i).join(", ") : "ninguno", "dispositivo en línea", onl.length ? "ok" : ""],
     [last ? `hace ${Math.round(Date.now() / 1000 - last)} s` : "-", "último dato", ""],
   ];
