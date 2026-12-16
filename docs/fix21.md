@@ -1,6 +1,8 @@
 # Registro del SIM7000G con X300, 16 de diciembre de 2026
 
-El módem informó `+CEREG: 2,1` y el MME registró `Attach complete`. Hubo dos registros con fix19 y otros dos al primer acceso con fix21 (sesiones 104601 y 105111, segundos 44 y 46). Las sesiones terminaron a los 120 s. Se probó un módem con RNTI fijo. Quedan por demostrar la reconexión prolongada y los datos. El MME anuncia CP-CIoT, pero aún falta implementar el transporte de datos por ese canal.
+Prueba opcional de datos de subida desde Radio de campo en [UDP con CP2](udp-cp.md).
+
+El módem informó `+CEREG: 2,1` y el MME registró `Attach complete`. Hubo dos registros con fix19 y otros dos al primer acceso con fix21 (sesiones 104601 y 105111, segundos 44 y 46). Las sesiones terminaron a los 120 s. Se probó un módem con RNTI fijo. La sesión 115330 desde el panel también confirmó el registro en el segundo 46 con la imagen recompilada. El transporte UDP de CP2 se ha probado con UE emulado. Quedan por demostrar la reconexión prolongada y los datos físicos.
 
 | Componente | Versión usada |
 |---|---|

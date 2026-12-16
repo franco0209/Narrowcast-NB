@@ -86,3 +86,34 @@ def test_flow_without_hardware(monkeypatch, tmp_path):
         assert not c.job and not c.error
     assert stopped.is_set() and c.scan == 0
     assert c.metrics == {"Msg3 en MAC", "CEREG"}
+
+
+def test_udp_requires_cp2(monkeypatch, tmp_path):
+    c = panel.Controller()
+    c.host = c.modem = True
+    c.scan = time.monotonic()+120
+    monkeypatch.setattr(panel, "PLAN", tmp_path/"plan")
+    monkeypatch.setattr(panel, "inventory", lambda: dict(
+        hostOK=True, coreOK=True, usb=True, ram=2048, tx=False, lab=False, cp2=False))
+    with pytest.raises(ValueError, match="CP2"):
+        c.start("session", FORM | {"udp":True})
+    assert not panel.PLAN.exists()
+
+
+def test_sim7000_udp_prompt():
+    import runpy
+    import types
+    code = ROOT/"scripts/campo/udp-sim7000.py"
+    token = "NB1-0123456789abcdef"
+    writes = []
+    responses = [b"+CASEND: 0,20\r\n", b"OK\r\n+CASEND: 0,0,20\r\n"]
+    uart = types.SimpleNamespace(any=lambda: bool(responses), read=lambda: responses.pop(0), write=writes.append)
+    clock = types.SimpleNamespace(ticks_ms=lambda: 0, ticks_diff=lambda a,b: a-b, sleep_ms=lambda _:None)
+    def send(cmd, timeout):
+        if cmd=="AT+CNACT?":
+            return "+CNACT: 1,10.58.0.9", 0
+        return ("+CAOPEN: 0,0" if cmd.startswith("AT+CAOPEN=") else "OK"), 0
+    probe = runpy.run_path(str(code), init_globals=dict(time=clock, at=types.SimpleNamespace(u=uart),
+                           send_wait=send, margen=90, t0=0))["udp_probe"]
+    probe(token)
+    assert writes == ["AT+CASEND=0,20\r\n", token.encode()]

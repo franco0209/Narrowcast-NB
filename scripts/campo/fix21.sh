@@ -7,20 +7,31 @@ export OAI_IMAGE=${FIX21_IMAGE:-narrowcast-nb/oai-nbiot:campo-8bb4c94}
 export MPREMOTE=${MPREMOTE:-$HOME/.venv-esp/bin/mpremote}
 export CAMPO_FIX21=1 RF_PLAN=data/rf-plan.yaml
 dc=(docker compose -f compose.yaml -f compose.usrp-red.yaml -f compose.fix21.yaml)
+mme_tag=campo-cp1
+if [[ ${NB_CP2:-0} == 1 ]]; then
+  dc+=(-f compose.cp2.yaml)
+  mme_tag=campo-cp2
+elif [[ ${NB_UDP:-0} == 1 ]]; then
+  echo "UDP requiere el perfil CP2"; exit 1
+fi
 case ${1:-} in
   "") "${dc[@]}" --profile radio config -q; echo "Compose válido"; exit ;;
   --nucleo)
     export RF_PLAN=config/oai/fix21.example.yaml
     scripts/oai-enb-start.sh --validar-plan
     scripts/campo/preparar-red.sh --nbiot
-    "${dc[@]}" up -d --no-deps --no-build mme pgwc pcrf
+    if [[ ${NB_CP2:-0} == 1 ]] && [[ $(docker inspect -f "{{.State.Running}} {{.Config.Image}}" nb-pgwc nb-pcrf 2>/dev/null | grep -c "^true narrowcast-nb/open5gs:campo-f290f6a$") == 2 ]]; then
+      "${dc[@]}" up -d --no-deps --no-build mme
+    else
+      "${dc[@]}" up -d --no-deps --no-build mme pgwc pcrf
+    fi
     exit ;;
   --emitir) ;;
   *) echo "Uso: $0 [--nucleo|--emitir]"; exit 64 ;;
 esac
 scripts/oai-enb-start.sh --validar-plan
 scripts/rf-check.sh
-for item in mme:campo-cp1 pgwc:campo-f290f6a pcrf:campo-f290f6a; do
+for item in mme:$mme_tag pgwc:campo-f290f6a pcrf:campo-f290f6a; do
   [[ $(docker inspect -f '{{.State.Running}} {{.Image}}' "nb-${item%:*}") == "true $(docker image inspect -f '{{.Id}}' "narrowcast-nb/open5gs:${item#*:}")" ]] ||
     { echo "Revisar $item con --nucleo"; exit 1; }
 done

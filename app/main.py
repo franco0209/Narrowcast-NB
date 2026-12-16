@@ -151,7 +151,7 @@ def field_action(action: str, request: Request, body: dict):
     # Solo solicitudes JSON de la propia interfaz, sin comandos ni rutas del cliente.
     if request.headers.get("X-Narrowcast") != "campo" or request.headers.get("sec-fetch-site", "same-origin") != "same-origin":
         raise HTTPException(403, "Usa el panel local de campo.")
-    if action not in {"core", "host", "modem", "off", "scan", "session", "stop"}:
+    if action not in {"core", "core_udp", "host", "modem", "off", "scan", "session", "stop"}:
         raise HTTPException(404, "Acción desconocida")
     if len(json.dumps(body)) > 1500:
         raise HTTPException(400, "Solicitud demasiado larga")
@@ -181,7 +181,14 @@ def field_history():
                 ip = address[1] if address else None
             except OSError:
                 pass
-        rows.append(dict(id=path.name[7:], modem=modem, mme=mme, seconds=d.get("duracion_s"),
+        udp = None
+        if (path/"udp.log").is_file():
+            receipt = (path/"udp.log").read_text(errors="replace").splitlines()
+            forwarded = (path/"mme.log").is_file() and "NB probe: ESM DATA TRANSPORT forwarded" in (path/"mme.log").read_text(errors="replace")
+            local = (path/"modem.log").is_file() and "UDP aceptado por modem" in (path/"modem.log").read_text(errors="replace")
+            udp = dict(local=local, forwarded=forwarded,
+                       delivered=bool(modem and mme and ip and forwarded and "RECEIVED "+ip in receipt))
+        rows.append(dict(udp=udp, id=path.name[7:], modem=modem, mme=mme, seconds=d.get("duracion_s"),
                          first=first, ip=ip,
                          status=d.get("estado"), hint=d.get("accion"), stage=d.get("hito"),
                          events=d.get("eventos"), warnings=d.get("avisos", [])))

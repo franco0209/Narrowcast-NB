@@ -1,0 +1,9 @@
+# Prueba UDP de subida. Se superpone a compose.fix21.yaml.
+services:
+  mme:
+    image: narrowcast-nb/open5gs:campo-cp2
+    environment:
+      NARROWCAST_CP_PROBE: "1"
+    build:
+      args:
+        OPEN5GS_COMMIT: 0efff7c8e84d2687b9a39de1c9a9e4d082e60434

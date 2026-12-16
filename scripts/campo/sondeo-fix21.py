@@ -62,6 +62,11 @@ while time.ticks_diff(time.ticks_ms(), t0) < margen * 1000:
             for qc in ("AT+CGPADDR", "AT+COPS?", "AT+CNSMOD?"):
                 r, dt = send_wait(qc, 4000)
                 print("REG", qc, "({:.2f}s) ->".format(dt), r)
+            if token:
+                try:
+                    udp_probe(token)
+                except Exception as exc:
+                    print("UDP error", type(exc).__name__)
     for _ in range(10):
         drain_urc()
         time.sleep_ms(200)

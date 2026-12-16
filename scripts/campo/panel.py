@@ -21,6 +21,7 @@ ENV = dict(os.environ, MPREMOTE=str(Path.home()/".venv-esp/bin/mpremote"),
 COMMANDS = {
     "host": ["pkexec", str(SCRIPT/"host-fix21.sh"), "--aplicar"],
     "core": ["scripts/campo/fix21.sh", "--nucleo"],
+    "core_udp": ["scripts/campo/fix21.sh", "--nucleo"],
     "modem": ["scripts/campo/modem.sh", "preparar"],
     "scan": ["scripts/campo/barrido.sh"],
     "session": ["scripts/campo/fix21.sh", "--emitir"],
@@ -45,15 +46,16 @@ def inventory():
     ps = sp.check_output(["docker", "ps", "--format", "{{.Names}} {{.Image}}"], text=True, timeout=5)
     containers = dict(line.split(" ", 1) for line in ps.splitlines())
     core = {k: containers.get("nb-"+k, "").split(":")[-1] for k in ("mme", "pgwc", "pcrf")}
+    cp2 = containers.get("nb-mme") == "narrowcast-nb/open5gs:campo-cp2"
     runtime = all(containers.get("nb-"+k) == "narrowcast-nb/open5gs:"+tag for k, tag in
-                  [("mme","campo-cp1"), ("pgwc","campo-f290f6a"), ("pcrf","campo-f290f6a")])
+                  [("mme","campo-cp2" if cp2 else "campo-cp1"), ("pgwc","campo-f290f6a"), ("pcrf","campo-f290f6a")])
     if runtime:
         # La etiqueta de imagen por sí sola no confirma el PLMN ni la configuración NB-IoT.
         mme = sp.run(["docker", "exec", "nb-mme", "cat", "/etc/open5gs/mme.yaml"],
                      text=True, timeout=5, capture_output=True)
         runtime = mme.returncode == 0 and all(k in mme.stdout for k in
                   ("mcc: 999, mnc: 70", "s1u_data: true", "0xe00"))
-    return dict(irq=irq, cpu=cpu, net=net, perf=perf, buffers=buffers, core=core,
+    return dict(cp2=cp2, irq=irq, cpu=cpu, net=net, perf=perf, buffers=buffers, core=core,
                 hostOK=cpu=="8" and net and perf and buffers, coreOK=runtime,
                 usb=os.access("/dev/ttyACM0", os.R_OK | os.W_OK), ram=disk_usage("/dev/shm").free//2**20,
                 tx="nb-enb-nbiot" in containers, lab="nb-oai-lab" in containers)
@@ -89,6 +91,7 @@ class Controller:
         self.metrics = set()
         self.scan = self.started = self.tx_start = 0
         self.host = self.modem = self.cancel = False
+        self.cp2 = self.udp = False
 
     def status(self):
         info = inventory()
@@ -116,6 +119,10 @@ class Controller:
                     raise ValueError("Se necesita un barrido libre reciente y confirmación.")
                 if not (self.modem and self.host and info["usb"] and info["hostOK"] and info["coreOK"] and info["ram"] >= 1024):
                     raise ValueError("Revisa las comprobaciones del equipo antes de emitir.")
+                self.cp2 = info.get("cp2", False)
+                self.udp = body.get("udp") is True
+                if self.udp and not self.cp2:
+                    raise ValueError("Aplica primero el núcleo CP2 para probar UDP.")
                 contents = plan(body)
                 tmp = PLAN.with_suffix(".new")
                 tmp.write_text(contents)
@@ -159,6 +166,8 @@ class Controller:
                 if self.cancel:
                     return
                 env = ENV.copy()
+                env["NB_CP2"] = "1" if action == "core_udp" or (action == "session" and self.cp2) else "0"
+                env["NB_UDP"] = "1" if action == "session" and self.udp else "0"
                 if action == "scan":
                     env["RF_PLAN"] = "config/oai/fix21.example.yaml"
                 self.process = sp.Popen(COMMANDS[action], cwd=ROOT, env=env, start_new_session=True,
