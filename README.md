@@ -39,7 +39,7 @@ docker build -t narrowcast-nb/oai-nbiot:local docker/oai-nbiot      # 20 min o m
 scripts/campo/imagen.sh         # OAI del fork sobre :local; la usan el Laboratorio y el eNB de radio
 ```
 
-Panel en <http://127.0.0.1:8080>, WebUI de Open5GS en <http://127.0.0.1:9999>. Nada emite radio.
+Panel en <http://127.0.0.1:8080>, WebUI de Open5GS en <http://127.0.0.1:9999>. Nada emite radio sin autorización.
 
 ## Licencias
 
