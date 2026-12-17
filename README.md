@@ -43,4 +43,4 @@ Panel en <http://127.0.0.1:8080>, WebUI de Open5GS en <http://127.0.0.1:9999>. N
 
 ## Licencias
 
-Código propio: MIT. Open5GS y su fork son AGPL-3.0; OpenAirInterface y srsRAN conservan las suyas. Se usó IA (Claude) para escribir código y documentación. Para estudiar el proyecto: [`docs/docencia.md`](docs/docencia.md).
+Código propio: MIT. Open5GS y su fork son AGPL-3.0; OpenAirInterface y srsRAN conservan las suyas.
